@@ -1,7 +1,23 @@
 "use client";
 
-import { useRef, useState, ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useRef, useState, type ReactNode, type CSSProperties } from "react";
+
+/*
+ * Reveal is pure CSS so card content is present and visible in the server
+ * HTML (no JS-gated opacity:0). Where supported it is scroll-driven
+ * (animation-timeline: view()); elsewhere it plays once on load. It animates
+ * the standalone `translate` property so it never fights the hover tilt,
+ * which uses `transform`. Disabled under prefers-reduced-motion.
+ * React 19 hoists + dedupes this <style> by `href`.
+ */
+const REVEAL_CSS = `
+@keyframes glass-card-reveal { from { opacity: 0; translate: 0 30px; } to { opacity: 1; translate: none; } }
+.glass-card-reveal { animation: glass-card-reveal 0.5s ease-out both; animation-delay: var(--glass-card-delay, 0s); }
+@supports (animation-timeline: view()) {
+  .glass-card-reveal { animation-timeline: view(); animation-range: entry 0% entry 70%; animation-delay: 0s; }
+}
+@media (prefers-reduced-motion: reduce) { .glass-card-reveal { animation: none; } }
+`;
 
 interface GlassCardProps {
   children: ReactNode;
@@ -32,21 +48,23 @@ export default function GlassCard({
   const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{
-        transform: `perspective(600px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-        transformStyle: "preserve-3d",
-        transition: "transform 0.2s ease-out",
-      }}
-      className={`glass-panel p-6 relative overflow-hidden group ${hover ? "cursor-pointer" : ""} ${className}`}
+      style={
+        {
+          "--glass-card-delay": `${delay}s`,
+          transform: `perspective(600px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+          transformStyle: "preserve-3d",
+          transition: "transform 0.2s ease-out",
+        } as CSSProperties
+      }
+      className={`glass-card-reveal glass-panel p-6 relative overflow-hidden group ${hover ? "cursor-pointer" : ""} ${className}`}
     >
+      <style href="glass-card-reveal" precedence="default">
+        {REVEAL_CSS}
+      </style>
       {hover && (
         <div
           className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
@@ -56,6 +74,6 @@ export default function GlassCard({
         />
       )}
       <div style={{ transform: "translateZ(12px)" }}>{children}</div>
-    </motion.div>
+    </div>
   );
 }

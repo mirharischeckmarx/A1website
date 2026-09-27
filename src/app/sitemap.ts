@@ -2,52 +2,62 @@ import type { MetadataRoute } from "next";
 
 const SITE_URL = "https://a1tecno.com";
 
+// Update these when the corresponding content materially changes.
+// (A per-request `new Date()` tells crawlers every page changes constantly.)
+const SITE_UPDATED = "2026-09-27";
+const LEGAL_UPDATED = "2026-09-26"; // matches LEGAL_LAST_UPDATED in LegalShell
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date().toISOString();
 
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/about`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/services`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/solutions`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/technology`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${SITE_URL}/cases`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${SITE_URL}/contact`,
-      lastModified: now,
+      lastModified: SITE_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    ...["privacy", "terms", "cookies"].map((slug) => ({
+      url: `${SITE_URL}/${slug}`,
+      lastModified: LEGAL_UPDATED,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
 
   const servicePages = [
@@ -63,7 +73,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "sap-iot-security-assessment",
   ].map((slug) => ({
     url: `${SITE_URL}/services/${slug}`,
-    lastModified: now,
+    lastModified: SITE_UPDATED,
     changeFrequency: "monthly" as const,
     priority: 0.8,
   }));

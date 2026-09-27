@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Data Security Solutions — DLP, Classification & Configuration Management",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/data-security-solutions",
+  title: "Data Security: DLP & Data Classification",
   description:
-    "Enterprise data security: configuration management, URL/content filtering, secure web gateway, and automated data classification for PII, PHI, and PCI compliance.",
-  openGraph: {
-    title: "Data Security Solutions | A1 Technology",
-    description: "Protect sensitive data: DLP, automated classification, configuration management, and compliance-driven data governance.",
-    url: "https://a1tecno.com/services/data-security-solutions",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/data-security-solutions" },
-};
+    "Data discovery and classification, DLP, secure web gateway and content filtering, and configuration management to protect PII, PHI and PCI data.",
+  ogDescription: "Protect sensitive data with classification, DLP, web filtering and configuration management.",
+  image: "/og/data-security-solutions.png",
+});
 
 export default function DataSecuritySolutionsPage() {
   return (
@@ -23,7 +21,7 @@ export default function DataSecuritySolutionsPage() {
       tag="// DATA SECURITY SOLUTIONS"
       title="Data Security Solutions"
       subtitle="CONFIGURATION / FILTERING / CLASSIFICATION"
-      description="We safeguard your sensitive data with advanced DLP, classification, and encryption solutions. Ensure regulatory compliance and full data governance across your organization."
+      description="We help you find, classify and protect sensitive data with DLP, classification and web-gateway controls — supporting your regulatory obligations and data-governance programme."
       visualization="data-security"
       subServices={[
         {
@@ -54,7 +52,7 @@ export default function DataSecuritySolutionsPage() {
             "Automated data discovery and classification across structured and unstructured data stores. Identify sensitive data (PII, PHI, PCI), apply labels, and enforce handling policies.",
           features: [
             "Automated sensitive data discovery (PII, PHI, PCI)",
-            "ML-powered classification and labeling",
+            "Rule- and ML-assisted classification and labelling",
             "Policy-based data handling enforcement",
             "Integration with DLP and encryption solutions",
           ],

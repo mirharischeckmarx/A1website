@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "SAP & IoT Security Assessment — VAPT, Source Code & Firmware Analysis",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/sap-iot-security-assessment",
+  title: "SAP & IoT Security Assessment",
   description:
-    "Specialized SAP and IoT security: SAP vulnerability assessment, penetration testing, ABAP code review, database security, and IoT firmware analysis with protocol testing.",
-  openGraph: {
-    title: "SAP & IoT Security Assessment | A1 Technology",
-    description: "Protect business-critical SAP systems and IoT infrastructure: VAPT, code review, database security, and firmware analysis.",
-    url: "https://a1tecno.com/services/sap-iot-security-assessment",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/sap-iot-security-assessment" },
-};
+    "SAP vulnerability assessment and penetration testing, ABAP code review, SAP database and server security, and IoT firmware and protocol testing.",
+  ogDescription: "Security testing for SAP landscapes and IoT devices: VAPT, ABAP code review and firmware analysis.",
+  image: "/og/sap-iot-security-assessment.png",
+});
 
 export default function SapIotSecurityAssessmentPage() {
   return (
@@ -23,7 +21,7 @@ export default function SapIotSecurityAssessmentPage() {
       tag="// SAP & IoT SECURITY"
       title="SAP & IoT Security Assessment"
       subtitle="SAP VAPT / SOURCE CODE / DATABASE / IoT"
-      description="Specialized security assessments for SAP ecosystems and IoT infrastructure. We protect your business-critical ERP systems and connected devices from sophisticated attacks."
+      description="Specialized security assessments for SAP ecosystems and IoT infrastructure. We test your business-critical ERP systems and connected devices the way an attacker would, and show you how to close the gaps."
       visualization="network-security"
       subServices={[
         {

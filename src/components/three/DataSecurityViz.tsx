@@ -2,16 +2,18 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { startRenderLoop, cappedPixelRatio, isLowPowerDevice } from "@/lib/three/renderGate";
 
 export default function DataSecurityViz() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    if (containerRef.current.querySelector("canvas")) return;
-    const w = containerRef.current.clientWidth;
-    const h = containerRef.current.clientHeight;
-    const isMobile = w < 768;
+    const container = containerRef.current;
+    if (!container) return;
+    if (container.querySelector("canvas")) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    const isMobile = w < 768 || isLowPowerDevice();
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
@@ -19,8 +21,8 @@ export default function DataSecurityViz() {
 
     const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: true });
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    containerRef.current.appendChild(renderer.domElement);
+    renderer.setPixelRatio(cappedPixelRatio(1.5));
+    container.appendChild(renderer.domElement);
 
     // Data pipes (cylindrical wireframes)
     const pipeCount = isMobile ? 4 : 8;
@@ -89,13 +91,10 @@ export default function DataSecurityViz() {
     let breachTimer = 0;
     let breachPipe = -1;
 
-    let frameId: number;
     const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      const t = performance.now() * 0.001;
 
       // Rotate pipes slowly
-      pipes.forEach((p, i) => { p.rotation.y += 0.002; });
+      pipes.forEach((p) => { p.rotation.y += 0.002; });
 
       // Bars fall
       bars.forEach((bar) => {
@@ -130,18 +129,18 @@ export default function DataSecurityViz() {
 
       renderer.render(scene, camera);
     };
-    animate();
+    const loop = startRenderLoop(container, animate);
 
     const onResize = () => {
-      if (!containerRef.current) return;
-      camera.aspect = containerRef.current.clientWidth / containerRef.current.clientHeight;
+            camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      loop.invalidate();
     };
     window.addEventListener("resize", onResize);
 
     return () => {
-      cancelAnimationFrame(frameId);
+      loop.dispose();
       window.removeEventListener("resize", onResize);
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
@@ -151,10 +150,10 @@ export default function DataSecurityViz() {
         }
       });
       renderer.dispose();
-      if (containerRef.current && renderer.domElement.parentNode === containerRef.current)
-        containerRef.current.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode === container)
+        container.removeChild(renderer.domElement);
     };
   }, []);
 
-  return <div ref={containerRef} className="absolute inset-0 z-0" />;
+  return <div ref={containerRef} aria-hidden="true" className="absolute inset-0 z-0" />;
 }

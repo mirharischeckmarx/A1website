@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Cloud Security Solutions — CASB, CNAPP, CSPM, Zero Trust & IAM",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/cloud-security-solutions",
+  title: "Cloud Security: CNAPP, CSPM, CASB & IAM",
   description:
-    "Enterprise cloud security: CASB, CNAPP, CSPM, CWP, Kubernetes security, IAM, zero trust architecture, and IPS/IDS for AWS, Azure, and GCP environments.",
-  openGraph: {
-    title: "Cloud Security Solutions | A1 Technology",
-    description: "Full-spectrum cloud security: zero trust, CASB, CNAPP, CSPM, IAM, and workload protection across AWS, Azure, and GCP.",
-    url: "https://a1tecno.com/services/cloud-security-solutions",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/cloud-security-solutions" },
-};
+    "Cloud security for AWS, Azure and GCP: CASB, CNAPP, CSPM, workload and Kubernetes protection, identity and access management, and zero trust.",
+  ogDescription: "Zero trust, CASB, CNAPP, CSPM, IAM and workload protection across AWS, Azure and GCP.",
+  image: "/og/cloud-security-solutions.png",
+});
 
 export default function CloudSecuritySolutionsPage() {
   return (
@@ -23,7 +21,7 @@ export default function CloudSecuritySolutionsPage() {
       tag="// CLOUD SECURITY SOLUTIONS"
       title="Cloud Security Solutions"
       subtitle="CASB / CNAPP / CSPM / CWP / IAM / ZERO TRUST"
-      description="Securely manage all cloud environments with our comprehensive cloud security services. From zero-trust architectures to workload protection, we cover every layer of your cloud journey."
+      description="Securely manage all cloud environments with our comprehensive cloud security services. From zero-trust architecture to workload protection, we help secure each layer of your AWS, Azure and GCP estate."
       visualization="cloud-security"
       subServices={[
         {
@@ -61,7 +59,7 @@ export default function CloudSecuritySolutionsPage() {
         {
           title: "Cloud Security Posture Management (CSPM)",
           description:
-            "Continuous monitoring and auto-remediation of cloud misconfigurations across AWS, Azure, and GCP with compliance mapping to CIS, SOC 2, PCI-DSS, and more.",
+            "Continuous monitoring and automated remediation of cloud misconfigurations across AWS, Azure, and GCP with compliance mapping to CIS, SOC 2, PCI-DSS, and more.",
         },
         {
           title: "Cloud Workload Protection (CWP)",

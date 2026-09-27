@@ -23,7 +23,7 @@ export default function SectionHeading({
       transition={{ duration: 0.7, ease: [0.22, 0, 0.36, 1] }}
       className={`mb-14 ${center ? "text-center" : ""}`}
     >
-      <span className={`inline-flex items-center gap-2.5 text-[#A100FF] text-[10px] uppercase tracking-[0.32em] font-medium mb-6 ${center ? "" : ""}`}>
+      <span className="inline-flex items-center gap-2.5 text-[#B84DFF] text-xs uppercase tracking-[0.32em] font-medium mb-6">
         <span className="w-6 h-px bg-gradient-to-r from-transparent to-[#A100FF]" />
         {tag}
         <span className="w-6 h-px bg-gradient-to-l from-transparent to-[#A100FF]" />

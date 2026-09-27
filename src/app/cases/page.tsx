@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import SectionHeading from "@/components/ui/SectionHeading";
+import Link from "next/link";
 import GlassCard from "@/components/ui/GlassCard";
 import dynamic from "next/dynamic";
 
@@ -30,11 +30,11 @@ const caseStudies = [
       stats: [
         "Real-time threat detection via SIEM/SOAR",
         "Automated containment playbooks",
-        "Unified security operations center",
-        "Continuous 24/7 monitoring",
+        "Consolidated security operations workflow",
+        "SLA-backed monitoring & support",
       ],
     },
-    roi: "Dramatically reduced detection-to-response time. Achieved unified visibility and automated incident workflows across all banking operations.",
+    roi: "Shorter detection-to-response times, unified visibility and automated incident workflows across the bank's core operations.",
   },
   {
     title: "Government Organization — Zero Trust Architecture",
@@ -53,13 +53,13 @@ const caseStudies = [
     after: {
       label: "After A1 Technology",
       stats: [
-        "Full zero-trust architecture deployed",
+        "Zero-trust architecture rolled out in phases",
         "SASE-based secure access for all users",
         "Continuous identity validation",
-        "Compliance achieved across required frameworks",
+        "Supported the compliance programme across required frameworks",
       ],
     },
-    roi: "Successful zero-trust migration completed on schedule. Passed compliance audits and significantly reduced access-related security incidents.",
+    roi: "Zero-trust migration delivered to the agreed plan, with controls and evidence in place to support the organisation's compliance audits.",
   },
   {
     title: "Healthcare Network — Compliance & Security Overhaul",
@@ -79,12 +79,12 @@ const caseStudies = [
       label: "After A1 Technology",
       stats: [
         "Unified security platform across all facilities",
-        "24/7 SOC monitoring and incident response",
-        "Full regulatory compliance achieved",
+        "Managed detection & response with defined escalation paths",
+        "Supported the regulatory compliance programme",
         "Centralized threat intelligence and reporting",
       ],
     },
-    roi: "Achieved continuous compliance across all facilities. Unified security operations and established proactive threat monitoring organization-wide.",
+    roi: "Consistent security controls across facilities, a single view of threats, and ongoing monitoring that supports the network's compliance programme.",
   },
 ];
 
@@ -96,21 +96,18 @@ export default function CasesPage() {
         <ParticleField density={0.3} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 to-black z-[1]" />
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
-              // CASE STUDIES
+          <motion.div className="hero-fade">
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
+              {"// CASE STUDIES"}
             </span>
             <h1 className="text-5xl md:text-7xl font-bold text-white mt-4">
-              Proven in
+              Selected
               <br />
-              <span className="neon-text">Battle</span>
+              <span className="neon-text">Engagements</span>
             </h1>
             <p className="text-gray-400 mt-6 max-w-xl text-lg">
-              Real scenarios. Real threats. Real results. See how A1 Technology
-              protects the world&apos;s most critical organizations.
+              Representative projects showing how A1 Technology helps
+              organisations in regulated industries strengthen their security.
             </p>
           </motion.div>
         </div>
@@ -122,30 +119,34 @@ export default function CasesPage() {
           {caseStudies.map((cs, i) => (
             <motion.div
               key={cs.title}
-              initial={{ opacity: 0, y: 40 }}
+              // First study is above the fold on phones: render it immediately.
+              initial={i === 0 ? false : { opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
               {/* Header */}
               <div className="mb-8">
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-[#A100FF] font-mono text-sm">
+                  <span className="text-[#B84DFF] font-mono text-sm">
                     CASE 0{i + 1}
                   </span>
-                  <span className="text-[10px] px-2 py-1 border border-[rgba(161,0,255,0.2)] text-[#A100FF] font-mono uppercase tracking-wider">
+                  <span className="text-xs px-2 py-1 border border-[rgba(161,0,255,0.2)] text-[#B84DFF] font-mono uppercase tracking-wider">
                     {cs.industry}
                   </span>
                 </div>
                 <h2 className="text-2xl md:text-3xl font-bold text-white">
                   {cs.title}
                 </h2>
+                <p className="text-gray-400 text-xs mt-2">
+                  Representative engagement; client details anonymised.
+                </p>
               </div>
 
               {/* Scenario */}
               <GlassCard hover={false} className="mb-8">
-                <h4 className="text-gray-500 text-xs uppercase tracking-[0.2em] mb-3 font-mono">
+                <h3 className="text-gray-400 text-xs uppercase tracking-[0.2em] mb-3 font-mono">
                   Scenario
-                </h4>
+                </h3>
                 <p className="text-gray-300 leading-relaxed">
                   {cs.scenario}
                 </p>
@@ -154,9 +155,9 @@ export default function CasesPage() {
               {/* Before / After */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 <div className="glass-panel p-6 border-red-500/20">
-                  <h4 className="text-red-400 text-xs uppercase tracking-[0.2em] mb-4 font-mono font-semibold">
+                  <h3 className="text-red-400 text-xs uppercase tracking-[0.2em] mb-4 font-mono font-semibold">
                     {cs.before.label}
-                  </h4>
+                  </h3>
                   <div className="space-y-3">
                     {cs.before.stats.map((stat) => (
                       <div
@@ -171,16 +172,16 @@ export default function CasesPage() {
                 </div>
 
                 <div className="glass-panel p-6 border-[rgba(161,0,255,0.2)]">
-                  <h4 className="text-[#A100FF] text-xs uppercase tracking-[0.2em] mb-4 font-mono font-semibold">
+                  <h3 className="text-[#B84DFF] text-xs uppercase tracking-[0.2em] mb-4 font-mono font-semibold">
                     {cs.after.label}
-                  </h4>
+                  </h3>
                   <div className="space-y-3">
                     {cs.after.stats.map((stat) => (
                       <div
                         key={stat}
                         className="flex items-center gap-2 text-sm text-gray-300"
                       >
-                        <span className="text-[#A100FF]">✓</span>
+                        <span className="text-[#B84DFF]">✓</span>
                         {stat}
                       </div>
                     ))}
@@ -191,7 +192,7 @@ export default function CasesPage() {
               {/* ROI */}
               <div className="glass-panel-sm p-4 holo-shimmer">
                 <div className="flex items-center gap-3">
-                  <span className="text-[#A100FF] text-xs font-mono font-bold uppercase tracking-wider">
+                  <span className="text-[#B84DFF] text-xs font-mono font-bold uppercase tracking-wider">
                     Impact:
                   </span>
                   <span className="text-gray-300 text-sm">{cs.roi}</span>
@@ -199,6 +200,28 @@ export default function CasesPage() {
               </div>
             </motion.div>
           ))}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-24 border-t border-[rgba(161,0,255,0.1)]">
+        <div className="max-w-3xl mx-auto px-6 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight">
+            Discuss your environment with our engineers
+          </h2>
+          <p className="text-gray-300 mt-4 leading-relaxed">
+            Every engagement starts with understanding your infrastructure,
+            risks and obligations. Tell us where you are today and we will
+            suggest practical next steps.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4 mt-8">
+            <Link href="/contact" className="cyber-btn cyber-btn-filled">
+              Contact our team
+            </Link>
+            <Link href="/services" className="cyber-btn">
+              Explore services
+            </Link>
+          </div>
         </div>
       </section>
     </>

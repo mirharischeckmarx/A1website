@@ -22,6 +22,9 @@ function escapeXml(s) {
 }
 
 function buildSvg({ eyebrow, line1, line2, tagline, badge }) {
+  // Headline must stay clear of the logo mark (x ≈ 780+): shrink long lines.
+  const longest = Math.max(line1.length, line2.length);
+  const size = longest > 13 ? Math.max(56, Math.floor((84 * 13) / longest)) : 84;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <radialGradient id="glow" cx="50%" cy="40%" r="60%">
@@ -37,6 +40,8 @@ function buildSvg({ eyebrow, line1, line2, tagline, badge }) {
     <pattern id="grid" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
       <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#A100FF" stroke-width="1" stroke-opacity="0.05" />
     </pattern>
+    <linearGradient id="markA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a88bff" /><stop offset="1" stop-color="#5b2fd0" /></linearGradient>
+    <linearGradient id="markOne" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1f6" /><stop offset="1" stop-color="#8a93a0" /></linearGradient>
   </defs>
 
   <rect width="${W}" height="${H}" fill="#000000" />
@@ -54,11 +59,11 @@ function buildSvg({ eyebrow, line1, line2, tagline, badge }) {
   </g>
 
   <text x="80" y="290" font-family="-apple-system, system-ui, sans-serif"
-        font-size="84" font-weight="700" fill="#ffffff" letter-spacing="-2">
+        font-size="${size}" font-weight="700" fill="#ffffff" letter-spacing="-2">
     ${escapeXml(line1)}
   </text>
   <text x="80" y="390" font-family="-apple-system, system-ui, sans-serif"
-        font-size="84" font-weight="700" fill="#A100FF" letter-spacing="-2">
+        font-size="${size}" font-weight="700" fill="#A100FF" letter-spacing="-2">
     ${escapeXml(line2)}
   </text>
 
@@ -75,19 +80,11 @@ function buildSvg({ eyebrow, line1, line2, tagline, badge }) {
     </text>
   </g>
 
-  <g transform="translate(${W - 280}, 100)" opacity="0.5">
-    <circle cx="100" cy="100" r="80" fill="none" stroke="#A100FF" stroke-width="1" stroke-opacity="0.3" />
-    <circle cx="100" cy="100" r="120" fill="none" stroke="#A100FF" stroke-width="1" stroke-opacity="0.2" />
-    <circle cx="100" cy="100" r="160" fill="none" stroke="#A100FF" stroke-width="1" stroke-opacity="0.1" />
-    <circle cx="100" cy="100" r="6" fill="#A100FF" />
-    <circle cx="180" cy="100" r="3" fill="#A100FF" opacity="0.8" />
-    <circle cx="100" cy="220" r="3" fill="#A100FF" opacity="0.8" />
-    <circle cx="20" cy="100" r="3" fill="#A100FF" opacity="0.8" />
-    <circle cx="100" cy="-20" r="3" fill="#A100FF" opacity="0.8" />
-    <line x1="100" y1="100" x2="180" y2="100" stroke="#A100FF" stroke-width="1" stroke-opacity="0.4" />
-    <line x1="100" y1="100" x2="100" y2="220" stroke="#A100FF" stroke-width="1" stroke-opacity="0.4" />
-    <line x1="100" y1="100" x2="20" y2="100" stroke="#A100FF" stroke-width="1" stroke-opacity="0.4" />
-    <line x1="100" y1="100" x2="100" y2="-20" stroke="#A100FF" stroke-width="1" stroke-opacity="0.4" />
+  <g transform="translate(${W - 420}, 155) scale(5)">
+    <g transform="rotate(-18 32 32)"><ellipse cx="32" cy="32" rx="29" ry="9" fill="none" stroke="#8b5cf6" stroke-width="1.6" opacity=".55" /></g>
+    <path fill="url(#markA)" fill-rule="evenodd" d="M11.2 51.2 23.7 12.8h7l12.5 38.4h-6.7l-2.6-7.7H20.5l-2.6 7.7zM22.9 37.1h8.6l-4.3-13.4z" />
+    <path fill="url(#markOne)" d="M42.6 22.4 47.8 12.8h5.6v38.4h-5.6V19.5z" />
+    <g transform="rotate(-18 32 32)"><path d="M3 32A29 9 0 0 0 61 32" fill="none" stroke="#b49bff" stroke-width="1.6" stroke-linecap="round" /></g>
   </g>
 </svg>`;
 }
@@ -100,7 +97,7 @@ const pages = [
     line1: "Enterprise",
     line2: "Cybersecurity.",
     tagline: "Cloud · Network · Application · Data — protected.",
-    badge: "24/7 SOC · 5 COUNTRIES · 50+ CLIENTS",
+    badge: "5 COUNTRIES · 40+ PARTNERS · 50+ CLIENTS",
   },
   {
     slug: "about",
@@ -109,7 +106,7 @@ const pages = [
     line1: "Global Cyber",
     line2: "Resilience.",
     tagline: "Building enterprise-grade defenses since 2020.",
-    badge: "5 COUNTRIES · 30+ PARTNERS · 60+ PROJECTS",
+    badge: "5 COUNTRIES · 40+ PARTNERS · 60+ PROJECTS",
   },
   {
     slug: "cases",
@@ -135,7 +132,7 @@ const pages = [
     eyebrow: "SERVICES",
     line1: "Full-Spectrum",
     line2: "Security.",
-    tagline: "Network · Cloud · Application · Data · Managed SOC.",
+    tagline: "Network · Cloud · Application · Data · MDR.",
     badge: "SIEM · SOAR · XDR · DLP · MSSP · NGFW",
   },
   {
@@ -154,7 +151,56 @@ const pages = [
     line1: "Best-in-Class",
     line2: "Stack.",
     tagline: "40+ industry-leading technology partners.",
-    badge: "CROWDSTRIKE · FORTINET · PALO ALTO · CHECK POINT",
+    badge: "AWS · AZURE · CROWDSTRIKE · FORTINET · CHECK POINT",
+  },
+  // ── Service detail pages (/services/<slug>) ──
+  ...[
+    ["managed-services", "MANAGED SERVICES", "Managed", "Security.", "Implementation · Support · MDR · Staffing.", "SLA-BACKED SUPPORT · SIEM · SOAR"],
+    ["network-security-assessment", "NETWORK SECURITY ASSESSMENT", "Network", "Assessment.", "VAPT · Wireless · Architecture · Hardening.", "VAPT · FIREWALL REVIEW · ACTIVE DIRECTORY"],
+    ["network-security-solutions", "NETWORK SECURITY SOLUTIONS", "Network", "Defences.", "Anti-ransomware · Endpoint · Vulnerability mgmt.", "EDR · DNS SECURITY · MALWARE ANALYSIS"],
+    ["application-security-assessment", "APPLICATION SECURITY ASSESSMENT", "AppSec", "Testing.", "Web, mobile & API pen tests · Code review.", "THREAT MODELLING · RISK RATINGS · RETEST"],
+    ["application-security-solutions", "APPLICATION SECURITY SOLUTIONS", "AppSec", "Tooling.", "SAST · DAST · SCA · WAF · DevSecOps.", "ASPM · RASP · MANAGED APPSEC"],
+    ["cloud-security-solutions", "CLOUD SECURITY", "Cloud", "Security.", "Zero trust · CASB · CNAPP · CSPM · IAM.", "AWS · AZURE · GCP · KUBERNETES"],
+    ["data-security-solutions", "DATA SECURITY", "Data", "Security.", "Discovery · Classification · DLP · Web gateway.", "PII · PHI · PCI"],
+    ["information-security-solutions", "INFORMATION SECURITY", "SIEM, SOAR &", "Threat Hunting.", "Analytics · Encryption · Cyber risk scoring.", "SIEM · SOAR · UBA · MITRE ATT&CK"],
+    ["quality-technology-services", "QUALITY TECHNOLOGY", "Quality", "Engineering.", "Observability · AI engineering · Automation.", "QE · OBSERVABILITY · AIOPS · RPA"],
+    ["sap-iot-security-assessment", "SAP & IOT SECURITY", "SAP & IoT", "Security.", "SAP VAPT · ABAP review · Firmware analysis.", "SAP · HANA · FIORI · MQTT · BLE"],
+  ].map(([slug, eyebrow, line1, line2, tagline, badge]) => ({
+    slug,
+    out: join(OG_DIR, `${slug}.png`),
+    eyebrow,
+    line1,
+    line2,
+    tagline,
+    badge,
+  })),
+  // ── Legal pages ──
+  {
+    slug: "privacy",
+    out: join(OG_DIR, "privacy.png"),
+    eyebrow: "LEGAL",
+    line1: "Privacy",
+    line2: "Statement.",
+    tagline: "How we collect, use and protect personal data.",
+    badge: "GDPR · DPDP ACT 2023",
+  },
+  {
+    slug: "terms",
+    out: join(OG_DIR, "terms.png"),
+    eyebrow: "LEGAL",
+    line1: "Terms &",
+    line2: "Conditions.",
+    tagline: "The rules for using the A1 Technology website.",
+    badge: "A1TECNO.COM",
+  },
+  {
+    slug: "cookies",
+    out: join(OG_DIR, "cookies.png"),
+    eyebrow: "LEGAL",
+    line1: "Cookie",
+    line2: "Policy.",
+    tagline: "Cookies and browser storage used on this site.",
+    badge: "A1TECNO.COM",
   },
 ];
 

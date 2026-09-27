@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { startRenderLoop, cappedPixelRatio, isLowPowerDevice } from "@/lib/three/renderGate";
 
 /* ═══════════════════════════════════════════════════════════════════════
    GLSL SHADERS — Cybernetic skin & glowing eye materials
@@ -226,7 +228,7 @@ export default function AIFaceScene() {
 
     const w = el.clientWidth;
     const h = el.clientHeight;
-    const mobile = w < 768;
+    const mobile = w < 768 || isLowPowerDevice();
 
     /* ── Renderer ── */
     const scene = new THREE.Scene();
@@ -236,12 +238,12 @@ export default function AIFaceScene() {
     camera.position.set(0, 0.5, 13);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !mobile,
       alpha: true,
       powerPreference: "high-performance",
     });
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(cappedPixelRatio(2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -282,8 +284,9 @@ export default function AIFaceScene() {
     scene.add(faceGroup);
 
     // Head geometry — displaced icosahedron
-    const headDetail = mobile ? 28 : 48;
-    const headGeo = new THREE.IcosahedronGeometry(4, headDetail);
+    // Indexed geometry: each shared vertex is displaced once and normals come out smooth.
+    const headDetail = mobile ? 18 : 32;
+    const headGeo = mergeVertices(new THREE.IcosahedronGeometry(4, headDetail));
     const posArr = headGeo.attributes.position.array as Float32Array;
     displaceFace(posArr, 4, mobile);
     headGeo.attributes.position.needsUpdate = true;
@@ -426,7 +429,7 @@ export default function AIFaceScene() {
       });
 
       // Lower-detail geometry for side profiles
-      const sideGeo = new THREE.IcosahedronGeometry(4, 20);
+      const sideGeo = mergeVertices(new THREE.IcosahedronGeometry(4, 16));
       const sidePos = sideGeo.attributes.position.array as Float32Array;
       displaceFace(sidePos, 4, true);
       sideGeo.attributes.position.needsUpdate = true;
@@ -498,14 +501,13 @@ export default function AIFaceScene() {
       blending: THREE.AdditiveBlending,
     });
     const threshold = 10;
+    const segPoints: THREE.Vector3[] = [];
     for (let i = 0; i < nodes.length; i++) {
       for (let j = i + 1; j < nodes.length; j++) {
-        if (nodes[i].distanceTo(nodes[j]) < threshold) {
-          const lg = new THREE.BufferGeometry().setFromPoints([nodes[i], nodes[j]]);
-          scene.add(new THREE.Line(lg, gridLineMat));
-        }
+        if (nodes[i].distanceTo(nodes[j]) < threshold) segPoints.push(nodes[i], nodes[j]);
       }
     }
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segPoints), gridLineMat));
 
     /* ── Floating particles ── */
     const pCount = mobile ? 400 : 1200;
@@ -561,19 +563,17 @@ export default function AIFaceScene() {
     /* ── Mouse tracking + scroll ── */
     let mx = 0, my = 0, targetMx = 0, targetMy = 0, scrollY = 0;
     const onMouse = (e: MouseEvent) => {
-      targetMx = (e.clientX / w - 0.5) * 2;
-      targetMy = (e.clientY / h - 0.5) * 2;
+      targetMx = (e.clientX / window.innerWidth - 0.5) * 2;
+      targetMy = (e.clientY / window.innerHeight - 0.5) * 2;
     };
     const onScroll = () => { scrollY = window.scrollY; };
-    window.addEventListener("mousemove", onMouse);
+    window.addEventListener("mousemove", onMouse, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
 
     /* ── Animation loop ── */
-    let frameId: number;
     const t0 = performance.now();
 
     const animate = () => {
-      frameId = requestAnimationFrame(animate);
       const t = (performance.now() - t0) * 0.001;
 
       // Update shader time
@@ -629,22 +629,22 @@ export default function AIFaceScene() {
 
       renderer.render(scene, camera);
     };
-    animate();
+    const loop = startRenderLoop(el, animate);
 
     /* ── Resize handler ── */
     const onResize = () => {
-      if (!el) return;
       const nw = el.clientWidth;
       const nh = el.clientHeight;
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
+      loop.invalidate();
     };
     window.addEventListener("resize", onResize);
 
     /* ── Cleanup — dispose everything to prevent GPU leaks ── */
     return () => {
-      cancelAnimationFrame(frameId);
+      loop.dispose();
       window.removeEventListener("mousemove", onMouse);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -661,11 +661,11 @@ export default function AIFaceScene() {
       });
 
       renderer.dispose();
-      if (el && renderer.domElement.parentNode === el) {
+      if (renderer.domElement.parentNode === el) {
         el.removeChild(renderer.domElement);
       }
     };
   }, []);
 
-  return <div ref={containerRef} className="absolute inset-0 z-0" />;
+  return <div ref={containerRef} aria-hidden="true" className="absolute inset-0 z-0" />;
 }

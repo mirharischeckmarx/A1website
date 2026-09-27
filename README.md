@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# A1 Technology — Website
 
-## Getting Started
+Marketing site for **A1 Technology**, a cybersecurity firm (https://a1tecno.com).
+Built with Next.js 16 (App Router), React 19, Tailwind CSS 4, Framer Motion and
+Three.js for the interactive visuals.
 
-First, run the development server:
+## Getting started
+
+Requires Node.js 20+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script               | What it does                                           |
+| -------------------- | ------------------------------------------------------ |
+| `npm run dev`        | Start the dev server                                   |
+| `npm run build`      | Production build                                       |
+| `npm run start`      | Serve the production build                             |
+| `npm run lint`       | ESLint (`eslint .` with `eslint-config-next`)          |
+| `npm run typecheck`  | TypeScript check (`tsc --noEmit`)                      |
+| `npm run audit:high` | `npm audit --omit=dev --audit-level=high`              |
+| `npm run security`   | `audit:high` + `lint` + `typecheck` (same gates as CI) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment variables
 
-## Learn More
+Used by the contact form (sent via [Resend](https://resend.com)). Set them in
+`.env.local` for development and in your hosting provider for production.
 
-To learn more about Next.js, take a look at the following resources:
+| Variable             | Description                                                                    |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `RESEND_API_KEY`     | Resend API key (server-side only; never expose it to the client)               |
+| `CONTACT_TO_EMAIL`   | Inbox that receives contact-form submissions                                   |
+| `CONTACT_FROM_EMAIL` | Verified sender address in Resend, e.g. `A1 Technology <no-reply@a1tecno.com>` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `src/app/` — routes (App Router), metadata, sitemap and robots
+- `src/components/` — layout, sections, UI and Three.js visuals
+- `src/proxy.ts` — edge proxy (Next 16's replacement for middleware): lightweight
+  WAF heuristics, rate limiting and escalating blocks for repeat offenders
+- `next.config.ts` — security headers (CSP, HSTS, etc.) and allowed image hosts
+- `scripts/` — asset generators (OG images)
+- `.github/workflows/security.yml` — CI: dependency audit, typecheck, lint,
+  CodeQL, gitleaks and a security-headers smoke test
 
-## Deploy on Vercel
+## Security
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [SECURITY.md](./SECURITY.md) for how to report a vulnerability.

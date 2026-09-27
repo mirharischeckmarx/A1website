@@ -162,19 +162,8 @@ const industries = [
   },
 ];
 
-/* ── Contact form options ── */
-const supportTopics = [
-  "Network Security",
-  "Data Security",
-  "Information Security",
-  "Application Security",
-  "Cloud Security",
-  "General Requirement",
-];
-
 export default function SolutionsPage() {
   const [activeTab, setActiveTab] = useState("network");
-  const [formTopic, setFormTopic] = useState("");
 
   const activeTabData = solutionTabs.find((t) => t.id === activeTab)!;
 
@@ -185,13 +174,9 @@ export default function SolutionsPage() {
         <ParticleField density={0.4} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-black z-[1]" />
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
-              // SERVICES & SOLUTIONS
+          <motion.div className="hero-fade">
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
+              {"// SERVICES & SOLUTIONS"}
             </span>
             <h1 className="text-5xl md:text-7xl font-bold text-white mt-4 leading-tight">
               Services &<br />
@@ -256,16 +241,16 @@ export default function SolutionsPage() {
               >
                 <Link href={card.href} className="block h-full">
                   <div className="glass-panel p-6 h-full flex flex-col hover:border-[rgba(161,0,255,0.4)] transition-all duration-300 group">
-                    <span className="text-[#A100FF] font-mono text-xs mb-3">
+                    <span className="text-[#B84DFF] font-mono text-xs mb-3">
                       0{i + 1}
                     </span>
-                    <h3 className="text-lg font-bold text-white mb-3 group-hover:text-[#A100FF] transition-colors">
+                    <h3 className="text-lg font-bold text-white mb-3 group-hover:text-[#B84DFF] transition-colors">
                       {card.title}
                     </h3>
-                    <p className="text-gray-500 text-sm leading-relaxed flex-1 mb-4">
+                    <p className="text-gray-400 text-sm leading-relaxed flex-1 mb-4">
                       {card.description}
                     </p>
-                    <span className="inline-flex items-center gap-1 text-[#A100FF] text-xs font-semibold uppercase tracking-wider mt-auto">
+                    <span className="inline-flex items-center gap-1 text-[#B84DFF] text-xs font-semibold uppercase tracking-wider mt-auto">
                       Learn more
                       <svg
                         className="w-3 h-3 group-hover:translate-x-1 transition-transform"
@@ -319,15 +304,33 @@ export default function SolutionsPage() {
           />
 
           {/* Tab navigation */}
-          <div className="flex flex-wrap gap-2 mb-8 justify-center">
+          <div
+            role="tablist"
+            aria-label="Security domains"
+            className="flex flex-wrap gap-2 mb-8 justify-center"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              e.preventDefault();
+              const idx = solutionTabs.findIndex((t) => t.id === activeTab);
+              const next = solutionTabs[(idx + (e.key === "ArrowRight" ? 1 : solutionTabs.length - 1)) % solutionTabs.length];
+              setActiveTab(next.id);
+              document.getElementById(`solution-tab-${next.id}`)?.focus();
+            }}
+          >
             {solutionTabs.map((tab) => (
               <button
                 key={tab.id}
+                id={`solution-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                aria-controls="solution-tabpanel"
+                tabIndex={activeTab === tab.id ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2 text-xs font-mono uppercase tracking-wider border transition-all duration-300 ${
                   activeTab === tab.id
-                    ? "border-[#A100FF] text-[#A100FF] bg-[rgba(161,0,255,0.08)] shadow-[0_0_15px_rgba(161,0,255,0.1)]"
-                    : "border-gray-800 text-gray-500 hover:border-gray-600 hover:text-gray-300"
+                    ? "border-[#A100FF] text-[#B84DFF] bg-[rgba(161,0,255,0.08)] shadow-[0_0_15px_rgba(161,0,255,0.1)]"
+                    : "border-gray-800 text-gray-300 hover:border-gray-600 hover:text-white"
                 }`}
               >
                 {tab.title}
@@ -339,6 +342,9 @@ export default function SolutionsPage() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
+              id="solution-tabpanel"
+              role="tabpanel"
+              aria-labelledby={`solution-tab-${activeTab}`}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
@@ -350,7 +356,7 @@ export default function SolutionsPage() {
                   <h3 className="text-2xl font-bold text-white mb-2">
                     {activeTabData.title} Solutions
                   </h3>
-                  <p className="text-gray-500 text-sm mb-6">
+                  <p className="text-gray-400 text-sm mb-6">
                     {activeTabData.items.length} solutions in this category
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -362,7 +368,7 @@ export default function SolutionsPage() {
                         transition={{ delay: i * 0.05 }}
                         className="flex items-start gap-3 p-3 bg-black/30 border border-gray-900 rounded hover:border-[rgba(161,0,255,0.2)] transition-colors"
                       >
-                        <span className="text-[#A100FF] text-xs mt-0.5">▹</span>
+                        <span className="text-[#B84DFF] text-xs mt-0.5">▹</span>
                         <span className="text-gray-300 text-sm">{item}</span>
                       </motion.div>
                     ))}
@@ -393,7 +399,7 @@ export default function SolutionsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {industries.map((industry, i) => (
               <GlassCard key={industry.title} delay={i * 0.1}>
-                <div className="text-3xl mb-4 text-[#A100FF] opacity-60">
+                <div className="text-3xl mb-4 text-[#B84DFF] opacity-60">
                   {industry.icon}
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
@@ -403,14 +409,14 @@ export default function SolutionsPage() {
                   {industry.description}
                 </p>
                 <div className="border-t border-gray-800 pt-4">
-                  <span className="text-[10px] text-gray-600 uppercase tracking-wider">
+                  <span className="text-xs text-gray-400 uppercase tracking-wider">
                     Key Threats
                   </span>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {industry.threats.map((threat) => (
                       <span
                         key={threat}
-                        className="text-[10px] px-2 py-1 bg-red-500/5 border border-red-500/20 text-red-400 font-mono"
+                        className="text-xs px-2 py-1 bg-red-500/5 border border-red-500/20 text-red-400 font-mono"
                       >
                         {threat}
                       </span>
@@ -423,52 +429,23 @@ export default function SolutionsPage() {
         </div>
       </section>
 
-      {/* ── Contact Form ── */}
+      {/* ── Contact CTA ── */}
       <section className="py-24">
         <div className="max-w-3xl mx-auto px-6">
           <SectionHeading
             tag="// NEED MORE INFORMATION?"
-            title="Get Expert Support"
-            description="Fill out the form and our expert team will contact you as soon as possible."
+            title="Tell us about your environment"
+            description="Share your infrastructure, priorities and constraints, and our engineers will come back to you with practical recommendations."
           />
-          <div className="glass-panel p-8">
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input
-                  type="text"
-                  placeholder="Full Name"
-                  className="w-full bg-black/50 border border-gray-800 focus:border-[#A100FF] text-white px-4 py-3 text-sm font-mono outline-none transition-colors placeholder:text-gray-700"
-                />
-                <input
-                  type="email"
-                  placeholder="Email Address"
-                  className="w-full bg-black/50 border border-gray-800 focus:border-[#A100FF] text-white px-4 py-3 text-sm font-mono outline-none transition-colors placeholder:text-gray-700"
-                />
-              </div>
-              <select
-                value={formTopic}
-                onChange={(e) => setFormTopic(e.target.value)}
-                className={`w-full bg-black/50 border border-gray-800 focus:border-[#A100FF] text-white px-4 py-3 text-sm font-mono outline-none transition-colors ${!formTopic ? "text-gray-700" : ""}`}
-              >
-                <option value="">What you want to get support about?</option>
-                {supportTopics.map((topic) => (
-                  <option key={topic} value={topic}>
-                    {topic}
-                  </option>
-                ))}
-              </select>
-              <textarea
-                placeholder="Tell us about your requirements..."
-                rows={4}
-                className="w-full bg-black/50 border border-gray-800 focus:border-[#A100FF] text-white px-4 py-3 text-sm font-mono outline-none transition-colors placeholder:text-gray-700 resize-none"
-              />
-              <button type="submit" className="cyber-btn cyber-btn-filled">
-                Send a Request
-              </button>
-            </form>
+          <div className="glass-panel p-8 text-center">
+            <p className="text-gray-300 leading-relaxed">
+              Whether you need an assessment, a new security capability or
+              ongoing managed support, the quickest way to reach the right
+              specialist is through our contact page.
+            </p>
+            <Link href="/contact" className="cyber-btn cyber-btn-filled mt-6 inline-flex">
+              Contact our team
+            </Link>
           </div>
         </div>
       </section>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import GlassCard from "@/components/ui/GlassCard";
 import dynamic from "next/dynamic";
+import ServicesFaq from "./ServicesFaq";
 
 const ParticleField = dynamic(
   () => import("@/components/three/ParticleField"),
@@ -15,9 +16,9 @@ const ParticleField = dynamic(
 const featureCards = [
   {
     icon: "⬡",
-    title: "Fully Integrated Operations Center",
+    title: "Security Operations Enablement",
     description:
-      "Monitor security incidents in real time and respond instantly with advanced threat hunting, powered by integrated SIEM, SOAR, and XDR platforms.",
+      "We help you design, build and staff your own security operations — integrating SIEM, SOAR and XDR platforms, detection use cases and threat-hunting processes.",
     cta: "Discover",
     href: "/services/managed-services",
   },
@@ -25,7 +26,7 @@ const featureCards = [
     icon: "◈",
     title: "Managed Security Services",
     description:
-      "Outsource your security operations to our expert team. 24/7 monitoring, incident response, and compliance management across 5 global regions.",
+      "Hand day-to-day security operations to our team: managed detection & response, SLA-backed monitoring and support, and incident response assistance across 5 countries.",
     cta: "Discover",
     href: "/services/managed-services",
   },
@@ -33,7 +34,7 @@ const featureCards = [
     icon: "△",
     title: "Proactive Threat Hunting & Compliance",
     description:
-      "Our threat intelligence team identifies and neutralizes risks before they reach your environment. Continuous compliance monitoring for every framework.",
+      "Independent testing and threat hunting that surface weaknesses before attackers do, with findings mapped to the frameworks you report against, such as ISO 27001 and PCI DSS.",
     cta: "Discover",
     href: "/services/network-security-assessment",
   },
@@ -45,35 +46,35 @@ const solutionCategories = [
     title: "Network Security",
     slug: "network-security-solutions",
     description:
-      "We continuously monitor your networks with proactive threat intelligence and advanced analysis methods, detect potential attacks at their source and swiftly close security gaps.",
+      "Layered network defences — anti-ransomware, endpoint protection, vulnerability management and DNS security — designed, deployed and managed for you.",
     cta: "Examine",
   },
   {
     title: "Information Security",
     slug: "information-security-solutions",
     description:
-      "We protect your data with modern encryption methods and data classification techniques, and strengthen your compliance with automated risk management processes.",
+      "SIEM and SOAR, user behaviour analytics, encryption and threat hunting to help your team detect and respond to threats faster.",
     cta: "Learn More",
   },
   {
     title: "Data Security",
     slug: "data-security-solutions",
     description:
-      "We safeguard your sensitive data with advanced DLP, classification, and encryption solutions. Ensure regulatory compliance and full data governance across your organization.",
+      "Find, classify and protect sensitive data with DLP, classification and web-gateway controls that support your regulatory obligations.",
     cta: "Explore",
   },
   {
     title: "Cloud Security",
     slug: "cloud-security-solutions",
     description:
-      "Securely manage all cloud environments with our manageable cloud security services — from CASB and CNAPP to zero-trust cloud architectures across AWS, Azure, and GCP.",
+      "Secure your cloud environments with services spanning CASB and CNAPP to zero-trust cloud architecture across AWS, Azure and GCP.",
     cta: "Explore Services",
   },
   {
     title: "Application Security",
     slug: "application-security-solutions",
     description:
-      "Secure all processes from the software development lifecycle to the live environment. Applications are the primary target — we make them the strongest link.",
+      "Security tooling and DevSecOps built into your software lifecycle, from SAST and SCA in the pipeline to WAF and RASP in production.",
     cta: "Discover",
   },
 ];
@@ -88,7 +89,7 @@ const capabilities = [
   {
     abbr: "SIEM",
     title: "Security Information & Event Management",
-    description: "We monitor and protect your systems 24/7 with next-gen correlation engines and AI-powered anomaly detection.",
+    description: "SIEM deployment and tuning with correlation rules and anomaly detection, optionally run as a managed detection & response service.",
   },
   {
     abbr: "MSSP",
@@ -129,13 +130,9 @@ export default function ServicesPage() {
         <ParticleField density={0.4} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-black z-[1]" />
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
-              // SERVICES & SOLUTIONS
+          <div className="hero-fade">
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
+              {"// SERVICES & SOLUTIONS"}
             </span>
             <h1 className="text-5xl md:text-7xl font-bold text-white mt-4 leading-tight">
               Your Shield Against
@@ -143,9 +140,9 @@ export default function ServicesPage() {
               <span className="neon-text">Cyber Threats</span>
             </h1>
             <p className="text-gray-400 mt-6 max-w-2xl text-lg leading-relaxed">
-              No gaps. No guesswork. Security that works. We protect your
-              applications, network, cloud, and infrastructure with
-              military-grade precision.
+              Practical, well-engineered security for your applications,
+              network, cloud and infrastructure — from independent testing to
+              deployment and ongoing managed support.
             </p>
             <div className="flex flex-wrap gap-4 mt-8">
               <Link href="/contact" className="cyber-btn cyber-btn-filled">
@@ -155,13 +152,14 @@ export default function ServicesPage() {
                 Explore Solutions
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* ── 3 Feature Cards ── */}
-      <section className="py-24 relative">
+      <section className="py-24 relative" aria-labelledby="service-areas-heading">
         <div className="max-w-7xl mx-auto px-6">
+          <h2 id="service-areas-heading" className="sr-only">Service areas</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 -mt-32 relative z-20">
             {featureCards.map((card, i) => (
               <motion.div
@@ -175,16 +173,16 @@ export default function ServicesPage() {
                     {/* Hover glow */}
                     <div className="absolute inset-0 bg-gradient-to-br from-[rgba(161,0,255,0.05)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="relative z-10">
-                      <div className="text-3xl mb-5 text-[#A100FF] opacity-60">
+                      <div className="text-3xl mb-5 text-[#B84DFF] opacity-60">
                         {card.icon}
                       </div>
-                      <h3 className="text-xl font-bold text-white mb-3 group-hover:text-[#A100FF] transition-colors">
+                      <h3 className="text-xl font-bold text-white mb-3 group-hover:text-[#B84DFF] transition-colors">
                         {card.title}
                       </h3>
                       <p className="text-gray-400 text-sm leading-relaxed mb-6">
                         {card.description}
                       </p>
-                      <span className="inline-flex items-center gap-2 text-[#A100FF] text-sm font-semibold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-2 text-[#B84DFF] text-sm font-semibold uppercase tracking-wider">
                         {card.cta}
                         <svg
                           className="w-4 h-4 group-hover:translate-x-1 transition-transform"
@@ -215,7 +213,7 @@ export default function ServicesPage() {
           <SectionHeading
             tag="// REDEFINE SECURITY"
             title="Overcome Traditional Security. Build Cyber Resilience."
-            description="Five integrated security domains engineered to neutralize threats across every layer of your digital ecosystem."
+            description="Five security domains covering the main layers of your digital estate, from network and cloud to applications and data."
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
@@ -232,16 +230,16 @@ export default function ServicesPage() {
                     {/* Top accent line */}
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#A100FF] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
-                    <span className="text-[#A100FF] font-mono text-xs mb-3">
+                    <span className="text-[#B84DFF] font-mono text-xs mb-3">
                       0{i + 1}
                     </span>
-                    <h3 className="text-lg font-bold text-white mb-3 group-hover:text-[#A100FF] transition-colors">
+                    <h3 className="text-lg font-bold text-white mb-3 group-hover:text-[#B84DFF] transition-colors">
                       {cat.title}
                     </h3>
-                    <p className="text-gray-500 text-xs leading-relaxed flex-1 mb-4">
+                    <p className="text-gray-400 text-xs leading-relaxed flex-1 mb-4">
                       {cat.description}
                     </p>
-                    <span className="inline-flex items-center gap-1 text-[#A100FF] text-xs font-semibold uppercase tracking-wider mt-auto">
+                    <span className="inline-flex items-center gap-1 text-[#B84DFF] text-xs font-semibold uppercase tracking-wider mt-auto">
                       {cat.cta}
                       <svg
                         className="w-3 h-3 group-hover:translate-x-1 transition-transform"
@@ -279,7 +277,7 @@ export default function ServicesPage() {
               <GlassCard key={cap.abbr} delay={i * 0.08}>
                 <div className="flex items-start gap-4">
                   <div className="shrink-0 w-14 h-14 flex items-center justify-center border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.03)]">
-                    <span className="text-[#A100FF] font-mono font-bold text-sm">
+                    <span className="text-[#B84DFF] font-mono font-bold text-sm">
                       {cap.abbr}
                     </span>
                   </div>
@@ -316,11 +314,11 @@ export default function ServicesPage() {
               >
                 <Link href={page.href} className="block">
                   <div className="glass-panel p-6 hover:border-[rgba(161,0,255,0.4)] transition-all duration-300 group flex items-center justify-between">
-                    <h3 className="text-white font-semibold group-hover:text-[#A100FF] transition-colors">
+                    <h3 className="text-white font-semibold group-hover:text-[#B84DFF] transition-colors">
                       {page.title}
                     </h3>
                     <svg
-                      className="w-5 h-5 text-gray-600 group-hover:text-[#A100FF] group-hover:translate-x-1 transition-all"
+                      className="w-5 h-5 text-gray-400 group-hover:text-[#B84DFF] group-hover:translate-x-1 transition-all"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -340,6 +338,9 @@ export default function ServicesPage() {
         </div>
       </section>
 
+      {/* ── FAQ (visible content + FAQPage JSON-LD; /services only) ── */}
+      <ServicesFaq />
+
       {/* ── CTA Banner ── */}
       <section className="py-24">
         <div className="max-w-4xl mx-auto px-6 text-center">
@@ -354,8 +355,8 @@ export default function ServicesPage() {
                 For the Cybersecurity Solutions of the Future
               </h2>
               <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-                Trust A1 Technology. Let our experts architect a security
-                posture that evolves as fast as the threats you face.
+                Talk to our engineers about where you are today and what you
+                need next — from a single assessment to a managed programme.
               </p>
               <div className="flex flex-wrap justify-center gap-4">
                 <Link href="/contact" className="cyber-btn cyber-btn-filled">

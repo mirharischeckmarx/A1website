@@ -8,6 +8,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import dynamic from "next/dynamic";
 import GlassCard from "@/components/ui/GlassCard";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { STATS } from "@/data/site";
 
 const ThreatDashboard = dynamic(() => import("@/components/ui/ThreatDashboard"), { ssr: false, loading: () => null });
 
@@ -22,7 +23,7 @@ const solutions = [
 
 const capabilities = [
   { abbr: "DLP", name: "Data Loss Prevention", line: "Protect sensitive data from unauthorized access." },
-  { abbr: "SIEM", name: "Security Information & Event Mgmt", line: "24/7 monitoring and protection." },
+  { abbr: "SIEM", name: "Security Information & Event Mgmt", line: "Continuous log correlation and alerting." },
   { abbr: "SOAR", name: "Security Orchestration & Automation", line: "Automated workflows. Faster responses." },
   { abbr: "XDR", name: "Extended Detection & Response", line: "Unified threat detection across all surfaces." },
   { abbr: "MSSP", name: "Managed Security Service Provider", line: "Customized security management." },
@@ -30,13 +31,13 @@ const capabilities = [
 ];
 
 const features = [
-  { title: "Integrated Operations Center", desc: "Monitor incidents instantly. Respond with advanced threat hunting, SIEM, SOAR, and XDR.", href: "/services/managed-services" },
-  { title: "Managed Security Services", desc: "24/7 monitoring, incident response, and compliance management across 5 global regions.", href: "/services/managed-services" },
-  { title: "Proactive Threat Hunting", desc: "Our intelligence team neutralizes risks before they reach your environment.", href: "/services/network-security-assessment" },
+  { title: "Managed Detection & Response", desc: "Monitoring, alert triage and coordinated response using SIEM, SOAR and XDR platforms.", href: "/services/managed-services" },
+  { title: "Managed Security Services", desc: "SLA-backed monitoring & support, incident response and compliance management across 5 countries.", href: "/services/managed-services" },
+  { title: "Proactive Threat Hunting", desc: "Hypothesis-led hunting and assessments that surface gaps before attackers find them.", href: "/services/network-security-assessment" },
 ];
 
 const clients = [
-  { quote: "A1 Technology delivered direct access to certified engineers who understood our infrastructure from day one. Their SOC operations gave us the visibility we never had.", name: "CISO", company: "Financial Services Enterprise" },
+  { quote: "A1 Technology delivered direct access to certified engineers who understood our infrastructure from day one. Their monitoring and response service gave us the visibility we never had.", name: "CISO", company: "Financial Services Enterprise" },
   { quote: "Their zero-trust architecture deployment was executed with precision — peer-to-peer engagement with our team, no barriers, no scripts. Exactly what we needed.", name: "Director of IT Security", company: "Government Organization" },
   { quote: "We moved from fragmented tools to a unified security platform. A1's managed services let our team focus on innovation while they handled the threat landscape.", name: "VP of Engineering", company: "Healthcare Provider" },
   { quote: "The penetration testing and vulnerability assessment uncovered gaps our previous vendor missed. Their lean, agile approach meant faster remediation cycles.", name: "Head of Cybersecurity", company: "Enterprise Technology Company" },
@@ -63,15 +64,14 @@ export default function Home() {
               style={{ y: purposeY }}
               className="lg:col-span-5 relative"
             >
-              {/* Photo — real engineers, real workspace */}
+              {/* Photo — security operations (illustrative) */}
               <div className="relative h-[460px] rounded-3xl overflow-hidden border border-white/5 bg-[#0a0a0a]">
                 <Image
                   src="/images/photography/soc-analyst.jpg"
-                  alt="A1 Technology security engineers reviewing real-time threat telemetry"
+                  alt="Security analyst reviewing threat telemetry across multiple monitors"
                   fill
                   sizes="(max-width: 1024px) 90vw, 580px"
                   className="object-cover"
-                  priority
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/40 to-transparent z-10" />
 
@@ -85,8 +85,8 @@ export default function Home() {
                 >
                   <div className="w-20 h-20 rounded-full border-[3px] border-[#A100FF] flex items-center justify-center bg-black/80 backdrop-blur-xl">
                     <div className="text-center">
-                      <span className="text-white text-2xl font-bold block leading-none tabular">5+</span>
-                      <span className="text-[#A100FF] text-[8px] uppercase tracking-wider">Years</span>
+                      <span className="text-white text-2xl font-bold block leading-none tabular">{STATS.years}</span>
+                      <span className="text-[#B84DFF] text-xs uppercase tracking-wider">Years</span>
                     </div>
                   </div>
                 </motion.div>
@@ -102,8 +102,8 @@ export default function Home() {
                   <div className="flex items-center gap-3">
                     <span className="w-2 h-2 rounded-full bg-[#A100FF] animate-pulse" />
                     <div>
-                      <span className="text-white text-sm font-semibold block">30+ Partners</span>
-                      <span className="text-[#616160] text-[10px]">Solution ecosystem</span>
+                      <span className="text-white text-sm font-semibold block">{STATS.partners} Partners</span>
+                      <span className="text-[#8a8a88] text-xs">Solution ecosystem</span>
                     </div>
                   </div>
                 </motion.div>
@@ -117,22 +117,22 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
               >
-                <span className="text-[#A100FF] text-[11px] uppercase tracking-[0.25em] font-medium">Our Purpose</span>
+                <span className="text-[#B84DFF] text-xs uppercase tracking-[0.25em] font-medium">Our Purpose</span>
                 <h2 className="text-4xl md:text-5xl lg:text-6xl font-semibold text-white mt-4 leading-[1.05] tracking-tight">
                   Building Cyber
                   <br />
-                  <span className="text-[#A100FF]">Resilience</span> Globally
+                  <span className="text-[#B84DFF]">Resilience</span> Globally
                 </h2>
                 <p className="text-[#A2A2A0] text-base md:text-lg mt-6 leading-relaxed max-w-xl">
-                  Since 2020, A1 Technology has been the foremost IT and cybersecurity
-                  solutions provider — empowering enterprises with tailor-made
+                  Since 2020, A1 Technology has been an IT and cybersecurity
+                  solutions provider — helping enterprises with tailor-made
                   security across the evolving digital landscape.
                 </p>
                 <div className="mt-8 space-y-4">
                   {[
                     "Direct access to certified engineers — no barriers, no scripts",
-                    "Best-of-breed solutions through world-leading vendor partnerships",
-                    "24/7 mission-critical support by our global team across 5 countries",
+                    `Solutions from ${STATS.partners} established technology vendor partners`,
+                    `SLA-backed support from our team across ${STATS.countries} countries`,
                   ].map((item, i) => (
                     <motion.div
                       key={i}
@@ -143,7 +143,7 @@ export default function Home() {
                       className="flex items-start gap-3"
                     >
                       <span className="w-5 h-5 rounded-full border border-[#A100FF] flex items-center justify-center shrink-0 mt-0.5">
-                        <span className="text-[#A100FF] text-[10px]">✓</span>
+                        <span className="text-[#B84DFF] text-xs">✓</span>
                       </span>
                       <span className="text-white/80 text-sm">{item}</span>
                     </motion.div>
@@ -151,7 +151,7 @@ export default function Home() {
                 </div>
                 <Link
                   href="/about"
-                  className="inline-flex items-center gap-2 mt-8 text-[#A100FF] text-sm font-medium hover:gap-3 transition-all group"
+                  className="inline-flex items-center gap-2 mt-8 text-[#B84DFF] text-sm font-medium hover:gap-3 transition-all group"
                 >
                   Learn more about us
                   <span className="w-6 h-6 rounded-full bg-[#A100FF] flex items-center justify-center group-hover:bg-[#7500C0] transition-colors">
@@ -175,7 +175,7 @@ export default function Home() {
           <SectionHeading
             tag="Solutions"
             title="Redefine Security"
-            description="Five integrated domains. Every attack vector covered."
+            description="Five integrated domains, one accountable partner."
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mt-12">
@@ -194,11 +194,11 @@ export default function Home() {
                     {/* Radial glow */}
                     <div className="absolute inset-0 bg-gradient-to-b from-[rgba(161,0,255,0.04)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-                    <span className="text-[#A100FF] text-3xl opacity-30 block mb-4">{sol.icon}</span>
-                    <span className="text-[#616160] text-xs font-mono">{sol.num}</span>
-                    <h3 className="text-white text-lg font-semibold mt-1 mb-3 group-hover:text-[#A100FF] transition-colors">{sol.title}</h3>
-                    <p className="text-[#616160] text-xs leading-relaxed">{sol.desc}</p>
-                    <div className="mt-4 flex items-center gap-1 text-[#A100FF] text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-[#B84DFF] text-3xl opacity-30 block mb-4">{sol.icon}</span>
+                    <span className="text-[#8a8a88] text-xs font-mono">{sol.num}</span>
+                    <h3 className="text-white text-lg font-semibold mt-1 mb-3 group-hover:text-[#B84DFF] transition-colors">{sol.title}</h3>
+                    <p className="text-[#8a8a88] text-xs leading-relaxed">{sol.desc}</p>
+                    <div className="mt-4 flex items-center gap-1 text-[#B84DFF] text-xs opacity-0 group-hover:opacity-100 transition-opacity">
                       Explore <span>&gt;</span>
                     </div>
                   </div>
@@ -236,9 +236,9 @@ export default function Home() {
                     </div>
 
                     <div className="w-10 h-10 rounded-xl bg-[rgba(161,0,255,0.08)] border border-[rgba(161,0,255,0.15)] flex items-center justify-center mb-5">
-                      <span className="text-[#A100FF] text-sm font-bold">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="text-[#B84DFF] text-sm font-bold">{String(i + 1).padStart(2, "0")}</span>
                     </div>
-                    <h3 className="text-white text-xl font-semibold mb-3 group-hover:text-[#A100FF] transition-colors">{feat.title}</h3>
+                    <h3 className="text-white text-xl font-semibold mb-3 group-hover:text-[#B84DFF] transition-colors">{feat.title}</h3>
                     <p className="text-[#A2A2A0] text-sm leading-relaxed">{feat.desc}</p>
                   </div>
                 </Link>
@@ -263,10 +263,10 @@ export default function Home() {
               <GlassCard key={cap.abbr} delay={i * 0.06} className="rounded-2xl">
                 <div className="text-center">
                   <div className="w-12 h-12 mx-auto rounded-full bg-[rgba(161,0,255,0.06)] border border-[rgba(161,0,255,0.12)] flex items-center justify-center mb-3">
-                    <span className="text-[#A100FF] font-mono font-bold text-sm">{cap.abbr}</span>
+                    <span className="text-[#B84DFF] font-mono font-bold text-sm">{cap.abbr}</span>
                   </div>
-                  <h4 className="text-white text-xs font-semibold mb-1">{cap.name}</h4>
-                  <p className="text-[#616160] text-[10px] leading-relaxed">{cap.line}</p>
+                  <h3 className="text-white text-xs font-semibold mb-1">{cap.name}</h3>
+                  <p className="text-[#8a8a88] text-xs leading-relaxed">{cap.line}</p>
                 </div>
               </GlassCard>
             ))}
@@ -283,25 +283,27 @@ export default function Home() {
         <div className="max-w-[1400px] mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div>
-              <span className="text-[#A100FF] text-[11px] uppercase tracking-[0.25em] font-medium">Real-Time Defense</span>
+              <span className="text-[#B84DFF] text-xs uppercase tracking-[0.25em] font-medium">Managed Detection &amp; Response</span>
               <h2 className="text-4xl md:text-5xl font-semibold text-white mt-4 leading-[1.05] tracking-tight">
-                Live Threat
+                Threat
                 <br />
-                <span className="text-[#A100FF]">Intelligence</span>
+                <span className="text-[#B84DFF]">Intelligence</span>
               </h2>
               <p className="text-[#A2A2A0] mt-6 max-w-md leading-relaxed">
-                Monitoring millions of endpoints. Neutralizing threats in
-                milliseconds. Our fully integrated operations center never sleeps.
+                Our managed detection &amp; response service monitors client
+                environments, triages alerts and coordinates response with your
+                engineers under agreed SLAs. The panel shown here is an illustrative
+                simulation, not live data.
               </p>
               <div className="flex gap-8 mt-8">
                 {[
-                  { val: "24/7", lab: "Monitoring" },
-                  { val: "<30s", lab: "Response" },
-                  { val: "99.99%", lab: "Uptime" },
+                  { val: "SLA", lab: "Backed monitoring & support" },
+                  { val: STATS.countries, lab: "Countries" },
+                  { val: STATS.partners, lab: "Technology partners" },
                 ].map((s) => (
                   <div key={s.lab}>
-                    <span className="text-[#A100FF] text-2xl font-semibold block tabular">{s.val}</span>
-                    <span className="text-[#616160] text-[10px] uppercase tracking-wider">{s.lab}</span>
+                    <span className="text-[#B84DFF] text-2xl font-semibold block tabular">{s.val}</span>
+                    <span className="text-[#8a8a88] text-xs uppercase tracking-wider">{s.lab}</span>
                   </div>
                 ))}
               </div>
@@ -350,22 +352,22 @@ export default function Home() {
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.8, delay: 0.15 }}
             >
-              <span className="text-[#00C8DC] text-[11px] uppercase tracking-[0.25em] font-medium">Engineering Resilience</span>
+              <span className="text-[#00C8DC] text-xs uppercase tracking-[0.25em] font-medium">Engineering Resilience</span>
               <h2 className="text-4xl md:text-5xl lg:text-6xl font-semibold text-white mt-4 leading-[1.04] tracking-tight">
                 Technology,
                 <br />
                 <span className="text-[#00C8DC]">redefined.</span>
               </h2>
               <p className="text-[#A2A2A0] text-base md:text-lg mt-6 leading-relaxed max-w-xl">
-                From circuit-level hardening to AI-driven detection — we engineer the next generation
-                of cyber defense. Built for an environment where threats evolve faster than vendors
-                can patch.
+                From infrastructure hardening to AI-assisted detection, we design, deploy and
+                support layered defences for environments where threats move faster than
+                patch cycles.
               </p>
               <div className="grid grid-cols-2 gap-4 mt-8 max-w-md">
                 {[
                   "AI-augmented threat hunting",
-                  "Hardware-rooted trust",
-                  "Quantum-ready cryptography",
+                  "Hardening & secure configuration",
+                  "Encryption & key management",
                   "Zero-trust by design",
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-2.5">
@@ -413,16 +415,17 @@ export default function Home() {
                 </p>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[rgba(161,0,255,0.1)] border border-[rgba(161,0,255,0.2)] flex items-center justify-center">
-                    <span className="text-[#A100FF] text-xs font-bold">{client.company.charAt(0)}</span>
+                    <span className="text-[#B84DFF] text-xs font-bold">{client.company.charAt(0)}</span>
                   </div>
                   <div>
                     <span className="text-white text-sm font-medium block">{client.name}</span>
-                    <span className="text-[#616160] text-xs">{client.company}</span>
+                    <span className="text-[#8a8a88] text-xs">{client.company}</span>
                   </div>
                 </div>
               </motion.div>
             ))}
           </div>
+          <p className="text-[#8a8a88] text-xs mt-6">Client names withheld under NDA.</p>
         </div>
       </section>
 
@@ -438,11 +441,11 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <span className="text-[#A100FF] text-[11px] uppercase tracking-[0.25em] font-medium">Get Started</span>
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.25em] font-medium">Get Started</span>
             <h2 className="text-4xl md:text-6xl font-semibold text-white mt-4 leading-[1.05] tracking-tight">
               Ready to Redefine
               <br />
-              Your <span className="text-[#A100FF]">Security</span>?
+              Your <span className="text-[#B84DFF]">Security</span>?
             </h2>
             <p className="text-[#A2A2A0] mt-6 max-w-lg mx-auto">
               Connect with our experts. Get a custom security assessment

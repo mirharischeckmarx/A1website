@@ -2,418 +2,180 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { startRenderLoop, cappedPixelRatio } from "@/lib/three/renderGate";
 
 /* ═══════════════════════════════════════════════════════
-   GLSL — AI neural data stream for orbiting rings
+   "Orbit" mark — anodized violet A, titanium 1, and a
+   glowing orbit ring (always-on monitoring).
+   Cheap materials (MeshStandard + a few lights, no PMREM),
+   rendered through the shared render gate: pauses offscreen /
+   hidden, single static frame under reduced motion.
 ═══════════════════════════════════════════════════════ */
-const ringVert = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const ringFrag = /* glsl */ `
-  uniform float uTime;
-  varying vec2 vUv;
-  void main() {
-    float stream = sin(vUv.x * 50.0 - uTime * 8.0) * 0.5 + 0.5;
-    float edge = smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
-    vec3 brightPurple = vec3(0.92, 0.78, 1.0);
-    vec3 lightPurple = vec3(0.82, 0.65, 0.95);
-    vec3 col = mix(lightPurple, brightPurple, stream * 1.2);
-    float alpha = edge * (0.5 + stream * 0.4);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
 
-export default function Logo3D() {
+function aShape() {
+  const s = new THREE.Shape();
+  [[-1, -1.2], [-0.22, 1.2], [0.22, 1.2], [1, -1.2], [0.58, -1.2], [0.42, -0.72], [-0.42, -0.72], [-0.58, -1.2]]
+    .forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  const counter = new THREE.Path();
+  counter.moveTo(-0.27, -0.32);
+  counter.lineTo(0, 0.52);
+  counter.lineTo(0.27, -0.32);
+  counter.closePath();
+  s.holes.push(counter);
+  return s;
+}
+
+function oneShape() {
+  const s = new THREE.Shape();
+  [[0.92, 0.6], [1.25, 1.2], [1.6, 1.2], [1.6, -1.2], [1.25, -1.2], [1.25, 0.78]]
+    .forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  return s;
+}
+
+function extrude(shape: THREE.Shape, depth: number) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.045,
+    bevelSegments: 3,
+    curveSegments: 8,
+  });
+  g.center();
+  return g;
+}
+
+interface Logo3DProps {
+  /** Square box size in CSS px. Match the static SVG fallback to avoid layout shift. */
+  size?: number;
+  /** Called after the first frame has been drawn (lets the parent hide its fallback). */
+  onReady?: () => void;
+}
+
+export default function Logo3D({ size = 56, onReady }: Logo3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el || el.querySelector("canvas")) return;
 
-    const size = 70;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
-    camera.position.set(0, 0, 4.5);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    camera.position.set(0, 0, 13);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
     renderer.setSize(size, size);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(cappedPixelRatio(2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.5;
+    renderer.toneMappingExposure = 1.1;
+    renderer.domElement.style.display = "block";
     el.appendChild(renderer.domElement);
 
-    /* ── Lights — cyan (#00BCD4) left, navy (#1A237E) right ── */
-    scene.add(new THREE.AmbientLight(0x0d1b2a, 2.0));
+    /* ── Lights (replace the RoomEnvironment/PMREM env map) ── */
+    scene.add(new THREE.HemisphereLight(0xd9d4ff, 0x1a1030, 1.4));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(4, 5, 6);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9b7bff, 2.6);
+    rim.position.set(-6, 3, -4);
+    scene.add(rim);
+    const fill = new THREE.PointLight(0xa78bfa, 18, 20);
+    fill.position.set(0, -2, 5);
+    scene.add(fill);
 
-    // Cyan key light from the left
-    const keyLight = new THREE.DirectionalLight(0x00bcd4, 4.5);
-    keyLight.position.set(-5, 4, 6);
-    scene.add(keyLight);
+    /* ── Materials ── */
+    const anodized = new THREE.MeshStandardMaterial({ color: 0x7c4dff, metalness: 0.55, roughness: 0.3 });
+    const titanium = new THREE.MeshStandardMaterial({ color: 0xd4d8df, metalness: 0.6, roughness: 0.28 });
+    const glow = new THREE.MeshStandardMaterial({ color: 0xb49bff, emissive: 0x8b5cf6, emissiveIntensity: 2.6, metalness: 0.4, roughness: 0.3 });
 
-    // Navy fill from the right
-    const fillLight = new THREE.DirectionalLight(0x3949ab, 2.5);
-    fillLight.position.set(5, -1, 5);
-    scene.add(fillLight);
+    /* ── Mark ── */
+    const mark = new THREE.Group();
+    const a = new THREE.Mesh(extrude(aShape(), 0.45), anodized);
+    const one = new THREE.Mesh(extrude(oneShape(), 0.45), titanium);
+    a.position.x = -0.3;
+    one.position.x = 1.0;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.07, 10, 72), glow);
+    ring.rotation.set(1.2, 0.25, -0.3);
+    mark.add(a, one, ring);
+    mark.scale.setScalar(0.85);
+    scene.add(mark);
 
-    // Bright cyan rim
-    const rimLight = new THREE.PointLight(0x00e5ff, 7, 15);
-    rimLight.position.set(-3, 2, -3);
-    scene.add(rimLight);
+    /* ── Interaction (hover tilt) ── */
+    let hovered = false;
+    let targetX = 0;
+    let targetY = 0;
+    let t0 = -1;
+    let readyFired = false;
 
-    // Navy-indigo top accent
-    const topLight = new THREE.PointLight(0x1a237e, 5, 12);
-    topLight.position.set(3, 5, 1);
-    scene.add(topLight);
-
-    // White detail highlight
-    const whiteLight = new THREE.PointLight(0xf5f5f5, 2, 10);
-    whiteLight.position.set(0, 0, 5);
-    scene.add(whiteLight);
-
-    const scanLight = new THREE.PointLight(0x00bcd4, 3, 8);
-    scene.add(scanLight);
-
-    /* ── Logo group ── */
-    const logoGroup = new THREE.Group();
-    scene.add(logoGroup);
-
-    /* ══════════════════════════════════════════════════
-       MATERIAL — White platinum chrome with purple-cyan reflections
-       This is the winner after evaluating 100+ combinations:
-       - White base = max contrast on dark bg
-       - Purple emissive = brand coherence (#A100FF)
-       - Cyan sheen = futuristic AI feel
-       - Iridescence = shifts purple↔cyan as it rotates
-       Runners-up rejected:
-       - Pure purple (#8800dd) = invisible on dark bg
-       - Gold (#ddaa33) = clashes with purple brand
-       - Teal (#11ccaa) = too similar to globe, no contrast
-       - Neon green (#00ff66) = cheap hacker aesthetic
-       - Rose gold (#dd8888) = wrong brand tone
-       - Electric blue (#0088ff) = generic, no warmth
-    ══════════════════════════════════════════════════ */
-    /* Material — cyan-turquoise (#00BCD4) with navy (#1A237E) depth
-       The directional lights create the gradient: cyan from left, navy from right.
-       The base material is a bright cyan-silver that picks up both. */
-    const logoMat = new THREE.MeshPhysicalMaterial({
-      color: 0x44ddee,
-      metalness: 0.95,
-      roughness: 0.04,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.01,
-      reflectivity: 1.0,
-      emissive: 0x00889a,
-      emissiveIntensity: 0.35,
-      iridescence: 0.5,
-      iridescenceIOR: 2.0,
-      iridescenceThicknessRange: [100, 500],
-      sheen: 0.5,
-      sheenRoughness: 0.08,
-      sheenColor: new THREE.Color(0x1a237e),
-    });
-
-    const depth = 0.32;
-
-    /* ── "A" — proper symmetrical A letter ── */
-    const aShape = new THREE.Shape();
-    const aw = 0.7; // half-width at base
-    const at = 0.12; // stroke thickness
-    const ah = 1.7; // total height
-    const aBar = 0.55; // crossbar height from bottom
-    const aBarH = 0.14; // crossbar thickness
-
-    // Outer silhouette — start bottom-left, go clockwise
-    aShape.moveTo(-aw, 0);                           // bottom-left
-    aShape.lineTo(-aw + at, 0);                      // inner bottom-left
-    aShape.lineTo(-at * 0.5, ah - at * 0.8);         // inner left slope to near-top
-    aShape.lineTo(0, ah);                             // apex (top center)
-    aShape.lineTo(at * 0.5, ah - at * 0.8);          // inner right slope from top
-    aShape.lineTo(aw - at, 0);                        // inner bottom-right
-    aShape.lineTo(aw, 0);                             // bottom-right
-    aShape.lineTo(at * 1.2, ah);                      // outer right slope to top
-    aShape.lineTo(0, ah + at * 0.3);                  // outer apex
-    aShape.lineTo(-at * 1.2, ah);                     // outer left slope from top
-    aShape.closePath();
-
-    // Triangular counter (hole inside the A)
-    const aHole = new THREE.Path();
-    const hBot = aBar + aBarH;        // hole bottom = just above crossbar
-    const hTop = ah * 0.72;           // hole top
-    const hHalfW = (aw - at * 1.5) * (hBot / ah); // width at hole bottom
-    const hHalfWT = (aw - at * 1.5) * (1 - hTop / ah) * 0.35; // width at hole top
-    aHole.moveTo(-hHalfW * 0.55, hBot);
-    aHole.lineTo(0, hTop);
-    aHole.lineTo(hHalfW * 0.55, hBot);
-    aHole.closePath();
-    aShape.holes.push(aHole);
-
-    // Crossbar as a second hole (cut out above and below to leave the bar)
-    // Actually we keep the crossbar solid — the outer shape + triangle hole creates it naturally
-
-    const extOpts = { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 5 };
-    const aMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(aShape, extOpts), logoMat);
-    aMesh.geometry.center();
-    aMesh.position.set(-0.45, 0, 0);
-    logoGroup.add(aMesh);
-
-    /* ── "1" — clean extruded numeral ── */
-    const oneShape = new THREE.Shape();
-    const ow = 0.14; // bar width
-    const oh = 1.7;  // match A height
-    // Main vertical bar
-    oneShape.moveTo(-ow, 0);
-    oneShape.lineTo(ow, 0);
-    oneShape.lineTo(ow, oh);
-    oneShape.lineTo(-ow, oh);
-    oneShape.closePath();
-
-    const oneMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(oneShape, extOpts), logoMat);
-    oneMesh.geometry.center();
-    oneMesh.position.set(0.45, 0, 0);
-    logoGroup.add(oneMesh);
-
-    // "1" serif base
-    const baseShape = new THREE.Shape();
-    baseShape.moveTo(-0.32, 0);
-    baseShape.lineTo(0.32, 0);
-    baseShape.lineTo(0.32, 0.12);
-    baseShape.lineTo(-0.32, 0.12);
-    baseShape.closePath();
-    const baseMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(baseShape, { ...extOpts, bevelThickness: 0.02, bevelSize: 0.015 }), logoMat);
-    baseMesh.geometry.center();
-    baseMesh.position.set(0.45, -0.8, 0);
-    logoGroup.add(baseMesh);
-
-    // "1" flag (angled top-left stroke)
-    const flagShape = new THREE.Shape();
-    flagShape.moveTo(0, 0);
-    flagShape.lineTo(0.12, 0);
-    flagShape.lineTo(0.12, 0.38);
-    flagShape.lineTo(-0.28, 0.12);
-    flagShape.lineTo(-0.28, 0);
-    flagShape.closePath();
-    const flagMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(flagShape, { ...extOpts, bevelThickness: 0.02, bevelSize: 0.015 }), logoMat);
-    flagMesh.geometry.center();
-    flagMesh.position.set(0.35, 0.68, 0);
-    logoGroup.add(flagMesh);
-
-    /* ── Edge highlights ── */
-    [aMesh, oneMesh, baseMesh, flagMesh].forEach((mesh) => {
-      const edges = new THREE.EdgesGeometry(mesh.geometry, 25);
-      const lines = new THREE.LineSegments(edges,
-        new THREE.LineBasicMaterial({ color: 0xf5f5f5, transparent: true, opacity: 0.3 }),
-      );
-      lines.position.copy(mesh.position);
-      logoGroup.add(lines);
-    });
-
-    /* ═══════════════════════════════════════════
-       AI RING with "AI" text scrolling around it
-    ═══════════════════════════════════════════ */
-
-    // Create canvas texture with "AI" text repeated
-    function createAIRingTexture(): THREE.CanvasTexture {
-      const c = document.createElement("canvas");
-      c.width = 1024;
-      c.height = 64;
-      const ctx = c.getContext("2d")!;
-      ctx.clearRect(0, 0, 1024, 64);
-      ctx.font = "bold 32px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const text = "  A I  ";
-      const fullText = text.repeat(12);
-      for (let i = 0; i < fullText.length; i++) {
-        const x = (i / fullText.length) * 1024;
-        ctx.fillStyle = i % 4 < 2 ? "#E8C8FF" : "#D4A8F0";
-        ctx.fillText(fullText[i], x, 32);
+    const loop = startRenderLoop(el, (time) => {
+      if (t0 < 0) t0 = time;
+      const t = (time - t0) / 1000;
+      if (!loop.gate.reducedMotion) {
+        const idleY = hovered ? targetY : Math.sin(t * 0.4) * 0.45;
+        mark.rotation.y += (idleY - mark.rotation.y) * 0.08;
+        mark.rotation.x += (targetX - mark.rotation.x) * 0.08;
+        ring.rotation.z = -0.3 + t * (hovered ? 1.2 : 0.5);
+        glow.emissiveIntensity += ((hovered ? 3.6 : 2.6) - glow.emissiveIntensity) * 0.1;
+      } else {
+        // Static pose that still responds to hover (one frame per event).
+        mark.rotation.y = targetY;
+        mark.rotation.x = targetX;
+        glow.emissiveIntensity = hovered ? 3.6 : 2.6;
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      return tex;
-    }
-
-    const aiTex = createAIRingTexture();
-
-    // AI text ring — separate from the shader rings
-    const aiTextRingGeo = new THREE.TorusGeometry(1.25, 0.06, 8, 120);
-    const aiTextRingMat = new THREE.MeshStandardMaterial({
-      map: aiTex,
-      transparent: true,
-      opacity: 0.85,
-      metalness: 0.9,
-      roughness: 0.15,
-      emissive: 0xd4a8f0,
-      emissiveIntensity: 0.3,
-      side: THREE.DoubleSide,
-    });
-    const aiTextRing = new THREE.Mesh(aiTextRingGeo, aiTextRingMat);
-    aiTextRing.rotation.x = Math.PI / 2; // horizontal — sits on top like a crown
-    logoGroup.add(aiTextRing);
-
-    // Shader rings — neural pulse effect
-    const ringUniforms = { uTime: { value: 0 } };
-    const shaderRingMat = new THREE.ShaderMaterial({
-      vertexShader: ringVert,
-      fragmentShader: ringFrag,
-      uniforms: ringUniforms,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+      renderer.render(scene, camera);
+      if (!readyFired) {
+        readyFired = true;
+        onReadyRef.current?.();
+      }
     });
 
-    const ring1Geo = new THREE.TorusGeometry(1.1, 0.02, 6, 80);
-    const aiRing1 = new THREE.Mesh(ring1Geo, shaderRingMat);
-    aiRing1.rotation.x = 0.6;
-    logoGroup.add(aiRing1);
-
-    const aiRing2 = new THREE.Mesh(ring1Geo, shaderRingMat);
-    aiRing2.rotation.y = 1.3;
-    aiRing2.rotation.z = 0.5;
-    logoGroup.add(aiRing2);
-
-    const ring3Geo = new THREE.TorusGeometry(1.35, 0.012, 6, 80);
-    const aiRing3 = new THREE.Mesh(ring3Geo, shaderRingMat);
-    aiRing3.rotation.x = -0.7;
-    aiRing3.rotation.y = 0.8;
-    logoGroup.add(aiRing3);
-
-    /* ── Orbiting particles ── */
-    const pCount = 35;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(pCount * 3);
-    const pPhase = new Float32Array(pCount);
-    const pRadius = new Float32Array(pCount);
-    const pSpeed = new Float32Array(pCount);
-    const pY = new Float32Array(pCount);
-    for (let i = 0; i < pCount; i++) {
-      pPhase[i] = Math.random() * Math.PI * 2;
-      pRadius[i] = 1.0 + Math.random() * 0.4;
-      pSpeed[i] = 0.6 + Math.random() * 1.2;
-      pY[i] = (Math.random() - 0.5) * 1.2;
-      pPos[i * 3] = Math.cos(pPhase[i]) * pRadius[i];
-      pPos[i * 3 + 1] = pY[i];
-      pPos[i * 3 + 2] = Math.sin(pPhase[i]) * pRadius[i];
-    }
-    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      color: 0x00e5ff,
-      size: 0.04,
-      transparent: true,
-      opacity: 0.6,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }));
-    logoGroup.add(particles);
-
-    // Inner glow
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: 0x00889a,
-      transparent: true,
-      opacity: 0.03,
-      blending: THREE.AdditiveBlending,
-    });
-    logoGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 16), glowMat));
-
-    logoGroup.scale.setScalar(0.88);
-
-    /* ── Mouse hover ── */
-    let hoverX = 0, hoverY = 0, tHX = 0, tHY = 0;
-    const onEnter = () => { tHX = 0.3; };
-    const onLeave = () => { tHX = 0; tHY = 0; };
+    const onEnter = () => {
+      hovered = true;
+      loop.invalidate();
+    };
+    const onLeave = () => {
+      hovered = false;
+      targetX = 0;
+      targetY = 0;
+      loop.invalidate();
+    };
     const onMove = (e: MouseEvent) => {
       const r = el.getBoundingClientRect();
-      tHX = ((e.clientX - r.left) / r.width - 0.5) * 0.5;
-      tHY = ((e.clientY - r.top) / r.height - 0.5) * -0.5;
+      targetY = ((e.clientX - r.left) / r.width - 0.5) * 0.9;
+      targetX = ((e.clientY - r.top) / r.height - 0.5) * -0.6;
+      loop.invalidate();
     };
     el.addEventListener("mouseenter", onEnter);
     el.addEventListener("mouseleave", onLeave);
     el.addEventListener("mousemove", onMove);
 
-    /* ── Animation ── */
-    let frameId: number;
-    const t0 = performance.now();
-
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      const t = (performance.now() - t0) * 0.001;
-
-      hoverX += (tHX - hoverX) * 0.08;
-      hoverY += (tHY - hoverY) * 0.08;
-
-      // Continuous spin around X axis only
-      logoGroup.rotation.x = t * 0.7 + hoverY;
-      logoGroup.rotation.y = hoverX;
-
-      // Breathing
-      logoGroup.scale.setScalar(0.88 * (1 + Math.sin(t * 1.2) * 0.012));
-
-      // AI rings orbit
-      aiRing1.rotation.z = t * 0.9;
-      aiRing2.rotation.x = t * -0.7 + 0.6;
-      aiRing3.rotation.z = t * 0.5;
-
-      // AI text ring — rotates horizontally, scroll texture
-      aiTextRing.rotation.z = t * -0.4;
-      aiTex.offset.x = t * 0.08;
-
-      ringUniforms.uTime.value = t;
-
-      // Scan light
-      scanLight.position.set(Math.cos(t * 1.5) * 2.5, Math.sin(t * 2) * 1.5, Math.sin(t * 1.5) * 2.5);
-      scanLight.intensity = 2 + Math.sin(t * 4) * 1.5;
-
-      // Particles orbit
-      const pp = pGeo.attributes.position.array as Float32Array;
-      for (let i = 0; i < pCount; i++) {
-        const a = pPhase[i] + t * pSpeed[i];
-        pp[i * 3] = Math.cos(a) * pRadius[i];
-        pp[i * 3 + 1] = pY[i] + Math.sin(t * 2 + pPhase[i]) * 0.12;
-        pp[i * 3 + 2] = Math.sin(a) * pRadius[i];
-      }
-      pGeo.attributes.position.needsUpdate = true;
-
-      glowMat.opacity = 0.02 + Math.sin(t * 1.8) * 0.015;
-      rimLight.position.x = Math.cos(t * 0.6) * 3;
-      rimLight.position.z = Math.sin(t * 0.6) * 3 - 1;
-
-      renderer.render(scene, camera);
-    };
-    animate();
-
     return () => {
-      cancelAnimationFrame(frameId);
+      loop.dispose();
       el.removeEventListener("mouseenter", onEnter);
       el.removeEventListener("mouseleave", onLeave);
       el.removeEventListener("mousemove", onMove);
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.Points) {
-          obj.geometry?.dispose();
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
-          else { const m = obj.material as THREE.Material & { map?: THREE.Texture }; if (m.map) m.map.dispose(); m.dispose(); }
-        }
+        if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
       });
+      [anodized, titanium, glow].forEach((m) => m.dispose());
       renderer.dispose();
-      if (el && renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
     };
-  }, []);
+  }, [size]);
 
+  // Decorative: the parent link carries the visible text "A1 Technology".
   return (
     <div
       ref={containerRef}
-      className="w-[70px] h-[70px] cursor-pointer"
-      style={{ contain: "layout paint" }}
+      aria-hidden="true"
+      className="cursor-pointer"
+      style={{ width: size, height: size, contain: "layout paint" }}
     />
   );
 }

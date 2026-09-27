@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createRenderGate } from "@/lib/three/renderGate";
 import { motion } from "framer-motion";
 
 const threatTypes = [
@@ -27,40 +28,44 @@ interface ThreatEntry {
 
 export default function ThreatDashboard() {
   const [threats, setThreats] = useState<ThreatEntry[]>([]);
-  const [, setBlockedCount] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Generate initial threats
-    const initial: ThreatEntry[] = [];
-    for (let i = 0; i < 6; i++) {
-      initial.push(generateThreat(i));
-    }
-    setThreats(initial);
+    const root = rootRef.current;
+    // Random, illustrative entries are generated on the client only (after mount)
+    // to avoid SSR hydration mismatches.
+    const initialTimer = setTimeout(() => {
+      const initial: ThreatEntry[] = [];
+      for (let i = 0; i < 6; i++) initial.push(generateThreat(i));
+      setThreats(initial);
+    }, 0);
 
-    // Add new threats periodically
+    // New entries only while on screen, tab visible, and motion is allowed.
+    const gate = root ? createRenderGate(root) : null;
     const interval = setInterval(() => {
-      setThreats((prev) => {
-        const next = [generateThreat(Date.now()), ...prev.slice(0, 5)];
-        return next;
-      });
-      setBlockedCount((c) => c + Math.floor(Math.random() * 5) + 1);
+      if (gate && (!gate.active || gate.reducedMotion)) return;
+      setThreats((prev) => [generateThreat(Date.now()), ...prev.slice(0, 5)]);
     }, 3000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+      gate?.dispose();
+    };
   }, []);
 
   return (
-    <div className="glass-panel p-6 overflow-hidden relative scanlines">
+    <div ref={rootRef} className="glass-panel p-6 overflow-hidden relative scanlines" role="img" aria-label="Illustrative threat monitor simulation with randomly generated events; not live data">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <span className="w-2 h-2 rounded-full bg-[#A100FF] animate-pulse" />
-          <span className="text-[#A100FF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
-            SOC Threat Monitor
+          <span className="w-2 h-2 rounded-full bg-[#A100FF] motion-safe:animate-pulse" />
+          <span className="text-[#B84DFF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
+            Threat Monitor (illustrative)
           </span>
         </div>
-        <span className="text-gray-600 text-xs font-mono">
-          Simulation &bull; 24/7 SOC Operations
+        <span className="text-yellow-300 text-xs font-mono uppercase tracking-wider border border-yellow-300/30 px-2 py-0.5 rounded">
+          Illustrative simulation
         </span>
       </div>
 
@@ -88,9 +93,9 @@ export default function ThreatDashboard() {
             </div>
             <div className="flex items-center gap-3">
               <span
-                className={`px-2 py-0.5 rounded text-[10px] ${
+                className={`px-2 py-0.5 rounded text-xs ${
                   threat.status === "Blocked"
-                    ? "bg-[rgba(161,0,255,0.1)] text-[#A100FF]"
+                    ? "bg-[rgba(161,0,255,0.1)] text-[#B84DFF]"
                     : threat.status === "Mitigated"
                       ? "bg-blue-500/10 text-blue-400"
                       : "bg-yellow-500/10 text-yellow-400"
@@ -98,17 +103,16 @@ export default function ThreatDashboard() {
               >
                 {threat.status}
               </span>
-              <span className="text-gray-600 hidden sm:inline">{threat.timestamp}</span>
+              <span className="text-gray-400 hidden sm:inline">{threat.timestamp}</span>
             </div>
           </motion.div>
         ))}
       </div>
 
       {/* Bottom bar */}
-      <div className="mt-4 pt-4 border-t border-gray-900 flex justify-between text-[10px] text-gray-600 font-mono">
-        <span>MODE: CONTINUOUS MONITORING</span>
-        <span>COVERAGE: 5 REGIONS</span>
-        <span className="hidden sm:inline">STATUS: OPERATIONAL</span>
+      <div className="mt-4 pt-4 border-t border-gray-900 flex justify-between gap-4 text-xs text-gray-400 font-mono">
+        <span>ILLUSTRATIVE DATA &middot; NOT A LIVE FEED</span>
+        <span className="hidden sm:inline">RANDOMLY GENERATED EVENTS</span>
       </div>
     </div>
   );

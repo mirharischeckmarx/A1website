@@ -1,48 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 
-const SEEDS = [
-  { cve: "CVE-2026-1042", sev: "CRITICAL", note: "RCE in widely-deployed VPN appliance" },
-  { cve: "CVE-2026-0987", sev: "HIGH", note: "Auth bypass in popular CMS plugin" },
-  { cve: "CVE-2026-0815", sev: "HIGH", note: "Memory corruption in image parser" },
-  { cve: "CVE-2026-0719", sev: "MEDIUM", note: "Privilege escalation via misconfigured IAM" },
-  { cve: "CVE-2026-0688", sev: "CRITICAL", note: "Pre-auth RCE in monitoring agent" },
-  { cve: "CVE-2026-0561", sev: "HIGH", note: "SSRF in identity gateway" },
-  { cve: "ADVISORY", sev: "INFO", note: "Ransomware group rotating C2 infrastructure" },
-  { cve: "ADVISORY", sev: "INFO", note: "Phishing campaign targeting fintech CFOs" },
-  { cve: "INTEL", sev: "INFO", note: "New zero-day chain disclosed at industry conference" },
-  { cve: "BLOCKED", sev: "OK", note: "8,914 attacks neutralized by A1 SOC in the last hour" },
-];
+interface Advisory {
+  cve: string;
+  vendor: string;
+  product: string;
+  dateAdded: string;
+  url: string;
+}
 
-const SEV_COLOR: Record<string, string> = {
-  CRITICAL: "#ff3050",
-  HIGH: "#ff9a30",
-  MEDIUM: "#ffd860",
-  INFO: "#8ab4ff",
-  OK: "#00FFE0",
-};
+function formatDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+}
 
 export default function ThreatTicker() {
-  const pathname = usePathname();
-  const [items, setItems] = useState(() => SEEDS);
+  const [items, setItems] = useState<Advisory[] | null>(null);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setItems((prev) => {
-        const rotated = [...prev.slice(1), prev[0]];
-        return rotated;
+    const ctrl = new AbortController();
+    fetch("/api/advisories", { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { items?: Advisory[] }) => {
+        const list = Array.isArray(data.items) ? data.items : [];
+        setItems(list);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setItems([]);
       });
-    }, 12000);
-    return () => clearInterval(id);
+    return () => ctrl.abort();
   }, []);
 
-  if (pathname?.startsWith("/preview")) return null;
+  // Hide entirely until real data is available (or if the fetch fails) — never show placeholder data.
+  if (!items || items.length === 0) return null;
 
   return (
-    <div
-      aria-label="Live threat intelligence ticker"
+    <section
+      aria-label="CISA Known Exploited Vulnerabilities: latest additions"
+      className="a1-threat-ticker"
       style={{
         position: "fixed",
         bottom: 0,
@@ -55,31 +52,37 @@ export default function ThreatTicker() {
         overflow: "hidden",
         zIndex: 30,
         fontFamily: "var(--font-geist-mono, ui-monospace, monospace)",
-        fontSize: 11,
+        fontSize: 12,
         color: "#ddd",
         display: "flex",
         alignItems: "center",
         gap: 0,
       }}
     >
-      <div
+      <a
+        href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        target="_blank"
+        rel="noopener noreferrer"
         style={{
           flexShrink: 0,
           background: "linear-gradient(90deg, #0a0a0a, #050505)",
           color: "#00FFE0",
           padding: "4px 14px",
-          letterSpacing: 3,
+          letterSpacing: 1.5,
           fontWeight: 700,
-          fontSize: 10,
+          fontSize: 12,
           height: "100%",
           display: "flex",
           alignItems: "center",
           gap: 8,
           borderRight: "1px solid rgba(0, 255, 224, 0.25)",
-          textShadow: "0 0 8px rgba(0, 255, 224, 0.5)",
+          textDecoration: "none",
+          whiteSpace: "nowrap",
         }}
       >
         <span
+          aria-hidden="true"
+          className="a1-threat-ticker-dot"
           style={{
             width: 6,
             height: 6,
@@ -89,8 +92,8 @@ export default function ThreatTicker() {
             animation: "tickerPulse 1.4s ease-in-out infinite",
           }}
         />
-        LIVE THREAT FEED
-      </div>
+        CISA KEV<span className="a1-threat-ticker-long"> · Latest exploited vulnerabilities</span>
+      </a>
 
       <div
         style={{
@@ -100,35 +103,53 @@ export default function ThreatTicker() {
           WebkitMaskImage: "linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%)",
         }}
       >
-        <div
+        <ul
+          className="a1-threat-ticker-track"
           style={{
             display: "flex",
             gap: 40,
             whiteSpace: "nowrap",
             animation: "tickerScroll 90s linear infinite",
             paddingLeft: 24,
+            margin: 0,
+            listStyle: "none",
           }}
         >
-          {[...items, ...items].map((it, i) => (
-            <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <span style={{ color: "#616160", fontSize: 10, letterSpacing: 1, fontVariantNumeric: "tabular-nums" }}>{it.cve}</span>
-              <span style={{ color: SEV_COLOR[it.sev], fontWeight: 700, fontSize: 10, letterSpacing: 2 }}>{it.sev}</span>
-              <span style={{ color: "#c8c8c8" }}>{it.note}</span>
-              <span style={{ color: "#00FFE0", opacity: 0.25 }}>◆</span>
-            </span>
-          ))}
-        </div>
+          {[...items, ...items].map((it, i) => {
+            const dup = i >= items.length;
+            return (
+              <li key={i} aria-hidden={dup || undefined} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <a
+                  href={it.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={dup ? -1 : undefined}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 10, color: "inherit", textDecoration: "none" }}
+                >
+                  <span style={{ color: "#ff9a30", fontWeight: 700, letterSpacing: 1, fontVariantNumeric: "tabular-nums" }}>{it.cve}</span>
+                  <span style={{ color: "#c8c8c8" }}>
+                    {it.vendor} {it.product}
+                  </span>
+                  <span style={{ color: "#8a8a88" }}>added {formatDate(it.dateAdded)}</span>
+                </a>
+                <span aria-hidden="true" style={{ color: "#00FFE0", opacity: 0.25 }}>◆</span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <style>{`
         @keyframes tickerScroll { from { transform: translateX(0) } to { transform: translateX(-50%) } }
         @keyframes tickerPulse { 0%,100% { opacity: 1 } 50% { opacity: 0.3 } }
+        .a1-threat-ticker-track:hover, .a1-threat-ticker-track:focus-within { animation-play-state: paused !important; }
+        .a1-threat-ticker a:hover span { text-decoration: underline; }
+        @media (max-width: 640px) { .a1-threat-ticker-long { display: none; } }
         @media (prefers-reduced-motion: reduce) {
-          [aria-label="Live threat intelligence ticker"] > div:last-of-type > div {
-            animation: none !important;
-          }
+          .a1-threat-ticker-track, .a1-threat-ticker-dot { animation: none !important; }
+          .a1-threat-ticker > div { overflow-x: auto !important; }
         }
       `}</style>
-    </div>
+    </section>
   );
 }

@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import DynamicBG from "@/components/ui/DynamicBGWrapper";
-import ScrollProgress from "@/components/ui/ScrollProgress";
 import BackToTop from "@/components/ui/BackToTop";
 import SmartCTA from "@/components/ui/SmartCTA";
-import BootIntro from "@/components/fx/BootIntro";
 import CommandPalette from "@/components/fx/CommandPalette";
 import ThreatTicker from "@/components/fx/ThreatTicker";
 import HackerMode from "@/components/fx/HackerMode";
+import MotionProvider from "@/components/MotionProvider";
+import { safeJson, postalAddress } from "@/components/seo/JsonLd";
+import { SITE_URL, SITE_NAME, ORG_ID, FOUNDING_YEAR, LINKEDIN_URL } from "@/data/site";
+import {
+  offices,
+  PRIMARY_EMAIL,
+  PRIMARY_PHONE,
+  OFFICE_DAYS,
+  OFFICE_HOURS_OPENS,
+  OFFICE_HOURS_CLOSES,
+  schemaPhone,
+} from "@/data/offices";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,7 +31,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const SITE_URL = "https://a1tecno.com";
+const DESCRIPTION =
+  "Enterprise cybersecurity, cloud and network security, assessments and managed detection & response from A1 Technology, with offices in 5 countries.";
+const SOCIAL_DESCRIPTION =
+  "Enterprise cybersecurity, cloud security and managed detection & response, delivered from offices in 5 countries.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -31,8 +42,7 @@ export const metadata: Metadata = {
     default: "A1 Technology | Enterprise Cybersecurity & IT Solutions",
     template: "%s | A1 Technology",
   },
-  description:
-    "A1 Technology delivers enterprise-grade cybersecurity, cloud security, network protection, and digital transformation services across 5 countries. 24/7 SOC monitoring. 50+ clients secured. Your shield against cyber threats.",
+  description: DESCRIPTION,
   keywords: [
     "cybersecurity",
     "IT solutions",
@@ -40,7 +50,7 @@ export const metadata: Metadata = {
     "network security",
     "data protection",
     "SIEM",
-    "SOC",
+    "managed detection and response",
     "managed security services",
     "penetration testing",
     "digital transformation",
@@ -59,8 +69,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: "A1 Technology",
     title: "A1 Technology | Enterprise Cybersecurity & IT Solutions",
-    description:
-      "Enterprise-grade cybersecurity, cloud security, and digital transformation services. 24/7 SOC monitoring across 5 countries.",
+    description: SOCIAL_DESCRIPTION,
     images: [
       {
         url: "/og-image.png",
@@ -73,8 +82,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "A1 Technology | Enterprise Cybersecurity & IT Solutions",
-    description:
-      "Enterprise-grade cybersecurity, cloud security, and digital transformation services. 24/7 SOC monitoring across 5 countries.",
+    description: SOCIAL_DESCRIPTION,
     images: ["/og-image.png"],
   },
   robots: {
@@ -92,94 +100,45 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
-// Safely serialize JSON for inline <script> — prevents </script> breakout (CWE-79)
-function safeJson(obj: unknown): string {
-  return JSON.stringify(obj)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
-}
-
 function OrganizationJsonLd() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "A1 Technology",
+    "@id": ORG_ID,
+    name: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     description:
-      "Enterprise-grade cybersecurity, IT solutions, cloud security, and digital transformation services.",
-    foundingDate: "2020",
-    numberOfEmployees: { "@type": "QuantitativeValue", minValue: 50 },
-    sameAs: [
-      "https://www.linkedin.com/company/a1-technology/",
-      "https://x.com/a1technology",
-      "https://www.facebook.com/a1technology",
-      "https://www.youtube.com/@a1technology",
-    ],
+      "Enterprise cybersecurity, IT solutions, cloud security and digital transformation services.",
+    email: PRIMARY_EMAIL,
+    telephone: schemaPhone(PRIMARY_PHONE),
+    foundingDate: String(FOUNDING_YEAR),
+    sameAs: [LINKEDIN_URL],
     contactPoint: [
       {
         "@type": "ContactPoint",
-        telephone: "+91-120-4365353",
+        telephone: schemaPhone(PRIMARY_PHONE),
+        email: PRIMARY_EMAIL,
         contactType: "sales",
-        areaServed: ["IN", "AE", "ZA", "KE", "US"],
+        areaServed: offices.map((o) => o.countryCode),
         availableLanguage: "English",
+        hoursAvailable: {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [...OFFICE_DAYS],
+          opens: OFFICE_HOURS_OPENS,
+          closes: OFFICE_HOURS_CLOSES,
+        },
       },
     ],
-    address: [
-      {
-        "@type": "PostalAddress",
-        streetAddress: "Platina Heights, A26, C Block Phase 2, Industrial Area, Sector 62",
-        addressLocality: "Noida",
-        addressRegion: "Uttar Pradesh",
-        postalCode: "201309",
-        addressCountry: "IN",
-      },
-      {
-        "@type": "PostalAddress",
-        streetAddress: "Rigga Business Centre - 1001",
-        addressLocality: "Dubai",
-        addressCountry: "AE",
-      },
-      {
-        "@type": "PostalAddress",
-        streetAddress: "1 Landmarks Avenue, Kosmosdaal Ext 11, Samrand",
-        addressLocality: "Centurion",
-        addressRegion: "Gauteng",
-        postalCode: "0157",
-        addressCountry: "ZA",
-      },
-      {
-        "@type": "PostalAddress",
-        streetAddress: "Reliance Centre",
-        addressLocality: "Nairobi",
-        addressCountry: "KE",
-      },
-      {
-        "@type": "PostalAddress",
-        streetAddress: "224 Berkeley Street, 6th Floor",
-        addressLocality: "Boston",
-        addressRegion: "MA",
-        postalCode: "02006",
-        addressCountry: "US",
-      },
-    ],
-    areaServed: [
-      { "@type": "Country", name: "India" },
-      { "@type": "Country", name: "United Arab Emirates" },
-      { "@type": "Country", name: "South Africa" },
-      { "@type": "Country", name: "Kenya" },
-      { "@type": "Country", name: "United States" },
-    ],
+    address: offices.map(postalAddress),
+    areaServed: offices.map((o) => ({ "@type": "Country", name: o.countryName })),
     knowsAbout: [
       "Cybersecurity",
       "Cloud Security",
       "Network Security",
       "Penetration Testing",
       "SIEM",
-      "SOC",
+      "Managed Detection and Response",
       "Zero Trust Architecture",
       "Data Loss Prevention",
       "Managed Security Services",
@@ -198,13 +157,9 @@ function WebSiteJsonLd() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "A1 Technology",
+    name: SITE_NAME,
     url: SITE_URL,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/services?q={search_term_string}` },
-      "query-input": "required name=search_term_string",
-    },
+    publisher: { "@id": ORG_ID },
   };
 
   return (
@@ -230,8 +185,8 @@ export default function RootLayout({
         <WebSiteJsonLd />
       </head>
       <body className="min-h-full flex flex-col bg-black text-gray-200 pb-[30px]">
+        <MotionProvider>
         <a href="#main-content" className="skip-link">Skip to content</a>
-        <BootIntro />
         <Navbar />
         <main id="main-content" className="flex-1 relative z-10">{children}</main>
         <Footer />
@@ -240,6 +195,7 @@ export default function RootLayout({
         <ThreatTicker />
         <CommandPalette />
         <HackerMode />
+        </MotionProvider>
       </body>
     </html>
   );

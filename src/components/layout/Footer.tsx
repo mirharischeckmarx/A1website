@@ -1,8 +1,7 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { offices, PRIMARY_EMAIL, PRIMARY_PHONE, telHref } from "@/data/offices";
+import { LINKEDIN_URL } from "@/data/site";
 
 const col1 = [
   { label: "About Us", href: "/about" },
@@ -14,14 +13,12 @@ const col1 = [
 ];
 
 const col2 = [
-  { label: "Privacy Statement", href: "#" },
-  { label: "Terms & Conditions", href: "#" },
-  { label: "Cookie Policy", href: "#" },
+  { label: "Privacy Statement", href: "/privacy" },
+  { label: "Terms & Conditions", href: "/terms" },
+  { label: "Cookie Policy", href: "/cookies" },
 ];
 
 export default function Footer() {
-  const pathname = usePathname();
-  if (pathname?.startsWith("/preview")) return null;
   return (
     <footer role="contentinfo" className="bg-black border-t border-white/5">
       <div className="max-w-[1920px] mx-auto px-6 md:px-12 lg:px-16 py-10">
@@ -29,11 +26,11 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-start">
           {/* Tagline */}
           <div>
-            <h3 className="text-2xl md:text-3xl font-semibold text-white uppercase tracking-tight leading-none">
+            <p className="text-2xl md:text-3xl font-semibold text-white uppercase tracking-tight leading-none">
               Let there be
               <br />
-              <span className="text-[#A100FF]">change</span>
-            </h3>
+              <span className="text-[#B84DFF]">change</span>
+            </p>
           </div>
 
           {/* Nav links */}
@@ -64,21 +61,33 @@ export default function Footer() {
 
           {/* Offices + contact */}
           <div>
-            <div className="space-y-1 text-[#616160] text-[11px]">
-              <p>India — Noida &bull; +91 1204365353</p>
-              <p>UAE — Dubai &bull; +971 56 609 7324</p>
-              <p>South Africa — Centurion</p>
-              <p>Kenya — Nairobi</p>
-              <p>USA — Boston, MA</p>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-3 text-[11px]">
-              <a href="mailto:info@a1tecno.com" className="text-[#616160] hover:text-[#A100FF] transition-colors">info@a1tecno.com</a>
-              <a href="mailto:career@a1tecno.com" className="text-[#616160] hover:text-[#A100FF] transition-colors">career@a1tecno.com</a>
-              <span className="text-[#2a2a2a]">|</span>
-              <a href="https://www.linkedin.com/company/a1-technology/" target="_blank" rel="noopener noreferrer" className="text-[#616160] hover:text-[#A100FF] transition-colors">LinkedIn</a>
-              <a href="https://x.com/a1technology" target="_blank" rel="noopener noreferrer" className="text-[#616160] hover:text-[#A100FF] transition-colors">X</a>
-              <a href="https://www.facebook.com/a1technology" target="_blank" rel="noopener noreferrer" className="text-[#616160] hover:text-[#A100FF] transition-colors">Facebook</a>
-              <a href="https://www.youtube.com/@a1technology" target="_blank" rel="noopener noreferrer" className="text-[#616160] hover:text-[#A100FF] transition-colors">YouTube</a>
+            <ul className="space-y-1 text-[#8a8a88] text-xs">
+              {offices.map((office) => {
+                // Show confirmed numbers only; the UAE entry uses the main line.
+                const phone = office.placeholderPhones
+                  ? null
+                  : office.mobile === PRIMARY_PHONE
+                    ? PRIMARY_PHONE
+                    : office.phone;
+                return (
+                  <li key={office.city}>
+                    {office.region} — {office.short}
+                    {phone && (
+                      <>
+                        {" "}&bull;{" "}
+                        <a href={telHref(phone)} className="hover:text-[#B84DFF] transition-colors">
+                          {phone}
+                        </a>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              <a href={`mailto:${PRIMARY_EMAIL}`} className="text-[#8a8a88] hover:text-[#B84DFF] transition-colors">{PRIMARY_EMAIL}</a>
+              <span className="text-[#4a4a4a]" aria-hidden="true">|</span>
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="text-[#8a8a88] hover:text-[#B84DFF] transition-colors">LinkedIn</a>
             </div>
           </div>
         </div>
@@ -86,10 +95,10 @@ export default function Footer() {
         {/* Copyright — tight */}
         <div className="mt-8 pt-4 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-2">
           <div className="flex items-center gap-2">
-            <Image src="/images/brand/a1-logo.png" alt="A1 Technology" width={22} height={19} />
+            <Image src="/images/brand/a1-orbit.svg" alt="A1 Technology" width={24} height={24} />
             <span className="text-white text-xs font-medium">A1 Technology</span>
           </div>
-          <p className="text-[#616160] text-[10px]">
+          <p className="text-[#8a8a88] text-xs">
             &copy; {new Date().getFullYear()} A1 Technology. All rights reserved.
           </p>
         </div>

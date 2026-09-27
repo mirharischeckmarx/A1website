@@ -4,63 +4,15 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
+import { offices, PRIMARY_EMAIL } from "@/data/offices";
+import { startRenderLoop, cappedPixelRatio, isLowPowerDevice, type RenderLoop } from "@/lib/three/renderGate";
 
 /* ═══════════════════════════════════════════════════════════════════════
-   OFFICE DATA — from A1tecno.com
+   OFFICE DATA — single source of truth in src/data/offices.ts
    ═══════════════════════════════════════════════════════════════════════ */
 
-const offices = [
-  {
-    region: "India",
-    city: "Noida, Uttar Pradesh",
-    address: "Platina Heights, A26, C Block Phase 2, Industrial Area, Sector 62, Noida, UP 201309",
-    phone: "+91 1204365353",
-    mobile: "+91 9796144420",
-    lat: 28.6139,
-    lng: 77.3726,
-    countryId: "356",
-  },
-  {
-    region: "UAE",
-    city: "Dubai",
-    address: "Rigga Business Centre 1001",
-    phone: "+971 455 247 66",
-    mobile: "+971 56 609 7324",
-    lat: 25.2048,
-    lng: 55.2708,
-    countryId: "784",
-  },
-  {
-    region: "South Africa",
-    city: "Centurion, Gauteng",
-    address: "1 Landmarks Avenue, Kosmosdaal Ext 11, Samrand, Centurion, Gauteng 0157",
-    phone: "1-800-356-8933",
-    mobile: "1-800-356-8933",
-    lat: -25.8603,
-    lng: 28.1894,
-    countryId: "710",
-  },
-  {
-    region: "Kenya",
-    city: "Nairobi",
-    address: "Reliance Centre, Nairobi",
-    phone: "+254 001 0655",
-    mobile: "+254 001 0655",
-    lat: -1.2921,
-    lng: 36.8219,
-    countryId: "404",
-  },
-  {
-    region: "USA",
-    city: "Boston, MA",
-    address: "224 Berkeley Street, 6th Floor, Boston, MA 02006",
-    phone: "1-800-356-8933",
-    mobile: "1-800-356-8933",
-    lat: 42.3601,
-    lng: -71.0589,
-    countryId: "840",
-  },
-];
+// All offices route email enquiries to the central inbox.
+const OFFICE_EMAIL = PRIMARY_EMAIL;
 
 const officeCountryIds = new Set(offices.map((o) => o.countryId));
 
@@ -92,6 +44,7 @@ export default function ContactGlobe({
   const containerRef = useRef<HTMLDivElement>(null);
   const activeIdxRef = useRef(-1);
   const focusRequestRef = useRef<number | null>(null);
+  const loopRef = useRef<RenderLoop | null>(null);
   const [, forceUpdate] = useState(0);
 
   const triggerSelect = useCallback(
@@ -107,6 +60,8 @@ export default function ContactGlobe({
   useEffect(() => {
     if (focusOffice !== undefined && focusOffice >= 0) {
       focusRequestRef.current = focusOffice;
+      // Reduced-motion mode has no continuous loop — draw the new focus now.
+      loopRef.current?.invalidate();
     }
   }, [focusOffice]);
 
@@ -117,7 +72,9 @@ export default function ContactGlobe({
     const w = el.clientWidth;
     const h = el.clientHeight;
     const mobile = w < 600;
+    const lowPower = mobile || isLowPowerDevice();
     const R = mobile ? 3.8 : 4.5;
+    let disposed = false;
 
     /* ── Scene ── */
     const scene = new THREE.Scene();
@@ -125,12 +82,15 @@ export default function ContactGlobe({
     camera.position.set(0, 1, mobile ? 12 : 10.5);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !lowPower,
       alpha: true,
       powerPreference: "high-performance",
     });
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(cappedPixelRatio(2));
+    // Horizontal drags rotate the globe; vertical swipes still scroll the page.
+    renderer.domElement.style.touchAction = "pan-y";
+    el.style.touchAction = "pan-y";
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     el.appendChild(renderer.domElement);
 
@@ -154,7 +114,7 @@ export default function ContactGlobe({
     scene.add(globeGroup);
 
     /* ── Metallic teal-cyan globe sphere ── */
-    const baseGeo = new THREE.SphereGeometry(R * 0.998, 64, 64);
+    const baseGeo = new THREE.SphereGeometry(R * 0.998, lowPower ? 40 : 64, lowPower ? 40 : 64);
     const baseMat = new THREE.MeshPhysicalMaterial({
       color: 0x062a2a,
       metalness: 0.85,
@@ -228,56 +188,60 @@ export default function ContactGlobe({
       opacity: 0.0,
     });
 
-    // Track all country line objects for fade-in
-    const countryLines: THREE.Line[] = [];
     let countriesLoaded = false;
 
-    // Helper to draw a GeoJSON geometry ring on the globe
-    function drawRing(
-      coords: number[][],
-      material: THREE.LineBasicMaterial,
-    ) {
+    // Country outlines are batched into one LineSegments per material (two draw
+    // calls in total instead of one Line object per ring).
+    const normalSegs: number[] = [];
+    const officeSegs: number[] = [];
+
+    function drawRing(coords: number[][], out: number[]) {
       if (coords.length < 2) return;
-      const points: THREE.Vector3[] = [];
-      for (let i = 0; i < coords.length; i++) {
+      let prev = latLngToVec3(coords[0][1], coords[0][0], R * 1.003);
+      for (let i = 1; i < coords.length; i++) {
         const [lng, lat] = coords[i];
-        points.push(latLngToVec3(lat, lng, R * 1.003));
+        const cur = latLngToVec3(lat, lng, R * 1.003);
+        out.push(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z);
+        prev = cur;
       }
-      const geo = new THREE.BufferGeometry().setFromPoints(points);
-      const line = new THREE.Line(geo, material);
-      globeGroup.add(line);
-      countryLines.push(line);
     }
 
-    function drawCountry(
-      geometry: GeoJSON.Geometry,
-      material: THREE.LineBasicMaterial,
-    ) {
+    function drawCountry(geometry: GeoJSON.Geometry, out: number[]) {
       if (geometry.type === "Polygon") {
-        (geometry as GeoJSON.Polygon).coordinates.forEach((ring) =>
-          drawRing(ring, material),
-        );
+        (geometry as GeoJSON.Polygon).coordinates.forEach((ring) => drawRing(ring, out));
       } else if (geometry.type === "MultiPolygon") {
         (geometry as GeoJSON.MultiPolygon).coordinates.forEach((polygon) =>
-          polygon.forEach((ring) => drawRing(ring, material)),
+          polygon.forEach((ring) => drawRing(ring, out)),
         );
       }
     }
 
-    // Fetch and render world map
-    fetch("/data/world-110m.json")
+    function addSegments(arr: number[], material: THREE.LineBasicMaterial) {
+      if (!arr.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      globeGroup.add(new THREE.LineSegments(geo, material));
+    }
+
+    // Fetch and render world map (aborted on unmount so no geometry is added
+    // to a disposed scene)
+    const fetchCtrl = new AbortController();
+    fetch("/data/world-110m.json", { signal: fetchCtrl.signal })
       .then((r) => r.json())
       .then((topology: Topology<{ countries: GeometryCollection }>) => {
+        if (disposed) return;
         const countries = feature(topology, topology.objects.countries);
         if (countries.type === "FeatureCollection") {
           countries.features.forEach((f) => {
             const id = String(f.id);
             const isOffice = officeCountryIds.has(id);
-            const mat = isOffice ? officeCountryMat : normalCountryMat;
-            if (f.geometry) drawCountry(f.geometry, mat);
+            if (f.geometry) drawCountry(f.geometry, isOffice ? officeSegs : normalSegs);
           });
         }
+        addSegments(normalSegs, normalCountryMat);
+        addSegments(officeSegs, officeCountryMat);
         countriesLoaded = true;
+        loopRef.current?.invalidate();
       })
       .catch(() => {
         /* silently fail — globe still works without outlines */
@@ -612,6 +576,10 @@ export default function ContactGlobe({
       ctx.fillStyle = "#6a8a9a";
       ctx.font = "10px sans-serif";
       ctx.fillText(office.phone, 14, 78);
+      // Email (all offices share the central inbox)
+      ctx.textAlign = "right";
+      ctx.fillText(OFFICE_EMAIL, 286, 78);
+      ctx.textAlign = "left";
 
       const tex = new THREE.CanvasTexture(canvas);
       const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
@@ -658,7 +626,7 @@ export default function ContactGlobe({
     }
 
     /* ── Background stars ── */
-    const starCount = mobile ? 300 : 800;
+    const starCount = lowPower ? 300 : 800;
     const starGeo2 = new THREE.BufferGeometry();
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -681,40 +649,57 @@ export default function ContactGlobe({
       ),
     );
 
-    /* ── Mouse interaction ── */
+    /* ── Pointer interaction (mouse, touch, pen) ── */
     let mx = 0,
       my = 0,
       targetMx = 0,
       targetMy = 0;
     let isDragging = false;
+    let dragPointerId = -1;
     let dragStartX = 0;
     let autoRotateSpeed = 0.0018;
     let dragRotation = 0;
+    const dragTarget = el;
 
-    const onMouseMove = (e: MouseEvent) => {
-      targetMx = (e.clientX / w - 0.5) * 2;
-      targetMy = (e.clientY / h - 0.5) * 2;
-      if (isDragging) {
+    const onPointerMove = (e: PointerEvent) => {
+      // Parallax only for hover-capable pointers; on touch it would jump.
+      if (e.pointerType === "mouse") {
+        const rect = el.getBoundingClientRect();
+        targetMx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        targetMy = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      }
+      if (isDragging && e.pointerId === dragPointerId) {
         dragRotation += (e.clientX - dragStartX) * 0.004;
         dragStartX = e.clientX;
       }
+      loopRef.current?.invalidate();
     };
-    const onMouseDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       isDragging = true;
+      dragPointerId = e.pointerId;
       dragStartX = e.clientX;
       autoRotateSpeed = 0.0004;
+      try {
+        dragTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture unsupported — window listener still ends the drag */
+      }
     };
-    const onMouseUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isDragging || e.pointerId !== dragPointerId) return;
       isDragging = false;
+      dragPointerId = -1;
       autoRotateSpeed = 0.0018;
+      if (dragTarget.hasPointerCapture?.(e.pointerId)) dragTarget.releasePointerCapture(e.pointerId);
     };
 
-    el.addEventListener("mousemove", onMouseMove);
-    el.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mouseup", onMouseUp);
+    dragTarget.addEventListener("pointermove", onPointerMove);
+    dragTarget.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
 
     /* ── Animation loop ── */
-    let frameId: number;
     const t0 = performance.now();
     let flashTimer = 0;
     let currentFlashIdx = 0;
@@ -738,11 +723,14 @@ export default function ContactGlobe({
     }
 
     const animate = () => {
-      frameId = requestAnimationFrame(animate);
       const t = (performance.now() - t0) * 0.001;
+      // Reduced motion: no continuous loop, so jump straight to targets
+      // instead of easing towards them over many frames.
+      const snap = loopRef.current?.gate.reducedMotion ?? false;
+      const ease = (k: number) => (snap ? 1 : k);
 
-      mx += (targetMx - mx) * 0.05;
-      my += (targetMy - my) * 0.05;
+      mx += (targetMx - mx) * ease(0.05);
+      my += (targetMy - my) * ease(0.05);
 
       // Check for new focus request from parent
       if (focusRequestRef.current !== null) {
@@ -762,7 +750,7 @@ export default function ContactGlobe({
         // Normalize to [-PI, PI] for shortest path
         while (deltaY > Math.PI) deltaY -= Math.PI * 2;
         while (deltaY < -Math.PI) deltaY += Math.PI * 2;
-        globeGroup.rotation.y += deltaY * 0.04; // smooth interpolation
+        globeGroup.rotation.y += deltaY * ease(0.04); // smooth interpolation
 
         // Hold timer
         focusPauseTimer += 0.016;
@@ -773,9 +761,14 @@ export default function ContactGlobe({
         }
       } else {
         // Normal auto-rotation
-        globeGroup.rotation.y += autoRotateSpeed;
-        globeGroup.rotation.y += dragRotation * 0.05;
-        dragRotation *= 0.92;
+        if (snap) {
+          globeGroup.rotation.y += dragRotation;
+          dragRotation = 0;
+        } else {
+          globeGroup.rotation.y += autoRotateSpeed;
+          globeGroup.rotation.y += dragRotation * 0.05;
+          dragRotation *= 0.92;
+        }
 
         // Auto flash sequence — every 3.5 seconds
         flashTimer += 0.016;
@@ -790,7 +783,7 @@ export default function ContactGlobe({
 
       // Country outline fade-in after data loads
       if (countriesLoaded && countryFadeIn < 1) {
-        countryFadeIn = Math.min(1, countryFadeIn + 0.015);
+        countryFadeIn = snap ? 1 : Math.min(1, countryFadeIn + 0.015);
         normalCountryMat.opacity = countryFadeIn * 0.25;
         officeCountryMat.opacity = countryFadeIn * 0.6;
       }
@@ -803,17 +796,17 @@ export default function ContactGlobe({
         const dotMat = m.dot.material as THREE.MeshBasicMaterial;
         const pScale = 1 + Math.sin(t * 3 + i) * 0.15;
         m.dot.scale.setScalar(isActive ? pScale * 1.6 : pScale);
-        dotMat.opacity += ((isActive ? 1.0 : 0.6) - dotMat.opacity) * 0.1;
+        dotMat.opacity += ((isActive ? 1.0 : 0.6) - dotMat.opacity) * ease(0.1);
 
         // Ring
         m.ring.rotation.z = t * 0.5 + i;
         const rMat = m.ring.material as THREE.MeshBasicMaterial;
-        rMat.opacity += ((isActive ? 0.8 : 0.25) - rMat.opacity) * 0.1;
+        rMat.opacity += ((isActive ? 0.8 : 0.25) - rMat.opacity) * ease(0.1);
         m.ring.scale.setScalar(isActive ? 1.4 + Math.sin(t * 2) * 0.1 : 1);
 
         // Beam
         const bMat = m.beam.material as THREE.MeshBasicMaterial;
-        bMat.opacity += ((isActive ? 0.6 : 0.12) - bMat.opacity) * 0.1;
+        bMat.opacity += ((isActive ? 0.6 : 0.12) - bMat.opacity) * ease(0.1);
 
         // Pulse ring
         const pMat = m.pulseRing.material as THREE.MeshBasicMaterial;
@@ -828,7 +821,7 @@ export default function ContactGlobe({
         // Label + connector line
         const lMat = m.label.material as THREE.SpriteMaterial;
         const targetLabelOpacity = isActive ? 1.0 : 0;
-        lMat.opacity += (targetLabelOpacity - lMat.opacity) * 0.07;
+        lMat.opacity += (targetLabelOpacity - lMat.opacity) * ease(0.07);
         const connLine = (m.label as unknown as { connLine?: THREE.Line })
           .connLine;
         if (connLine) {
@@ -839,7 +832,7 @@ export default function ContactGlobe({
         // Landmark sprite — always slightly visible, brighter when active
         const lmMat = m.landmark.material as THREE.SpriteMaterial;
         const targetLmOpacity = isActive ? 1.0 : 0.35;
-        lmMat.opacity += (targetLmOpacity - lmMat.opacity) * 0.06;
+        lmMat.opacity += (targetLmOpacity - lmMat.opacity) * ease(0.06);
         // Subtle floating animation
         const lmBaseScale = isActive ? 1.3 : 0.9;
         const lmPulse = 1 + Math.sin(t * 1.5 + i * 1.2) * 0.04;
@@ -853,25 +846,30 @@ export default function ContactGlobe({
 
       renderer.render(scene, camera);
     };
-    animate();
+    const loop = startRenderLoop(el, animate);
+    loopRef.current = loop;
 
     /* ── Resize ── */
     const onResize = () => {
-      if (!el) return;
       const nw = el.clientWidth;
       const nh = el.clientHeight;
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
+      loop.invalidate();
     };
     window.addEventListener("resize", onResize);
 
     /* ── Cleanup ── */
     return () => {
-      cancelAnimationFrame(frameId);
-      el.removeEventListener("mousemove", onMouseMove);
-      el.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mouseup", onMouseUp);
+      disposed = true;
+      fetchCtrl.abort();
+      loop.dispose();
+      if (loopRef.current === loop) loopRef.current = null;
+      dragTarget.removeEventListener("pointermove", onPointerMove);
+      dragTarget.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("resize", onResize);
 
       scene.traverse((obj) => {
@@ -898,13 +896,13 @@ export default function ContactGlobe({
       });
 
       renderer.dispose();
-      if (el && renderer.domElement.parentNode === el) {
+      if (renderer.domElement.parentNode === el) {
         el.removeChild(renderer.domElement);
       }
     };
   }, [triggerSelect]);
 
-  return <div ref={containerRef} className="w-full h-full" />;
+  return <div ref={containerRef} aria-hidden="true" className="w-full h-full" />;
 }
 
 export { offices };

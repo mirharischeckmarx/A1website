@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="A1 Technology">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a88bff"/><stop offset="1" stop-color="#5b2fd0"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1f6"/><stop offset="1" stop-color="#8a93a0"/></linearGradient>
+  </defs>
+  <g transform="rotate(-18 32 32)"><ellipse cx="32" cy="32" rx="29" ry="9" fill="none" stroke="#8b5cf6" stroke-width="2.4" opacity=".55"/></g>
+  <path fill="url(#a)" fill-rule="evenodd" d="M11.2 51.2 23.7 12.8h7l12.5 38.4h-6.7l-2.6-7.7H20.5l-2.6 7.7zM22.9 37.1h8.6l-4.3-13.4z"/>
+  <path fill="url(#o)" d="M42.6 22.4 47.8 12.8h5.6v38.4h-5.6V19.5z"/>
+  <g transform="rotate(-18 32 32)"><path d="M3 32A29 9 0 0 0 61 32" fill="none" stroke="#b49bff" stroke-width="2.4" stroke-linecap="round"/></g>
+</svg>

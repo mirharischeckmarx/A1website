@@ -42,15 +42,19 @@ body {
   position: relative;
 }
 
-/* Subtle film grain overlay — adds premium texture without distraction */
+/* Subtle film grain overlay — adds premium texture without distraction.
+   No mix-blend-mode (forces a full-viewport blend on every scroll frame);
+   the tile is rasterised once and the layer is promoted to its own
+   compositor layer so scrolling never repaints it. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.035;
-  mix-blend-mode: overlay;
+  opacity: 0.022;
+  transform: translateZ(0);
+  contain: strict;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
@@ -276,4 +280,14 @@ body.hacker-mode .cyber-btn-filled::before {
   .motion-rotate {
     transform: none !important;
   }
+}
+
+/* Hero entrance — pure CSS so text paints from server HTML without waiting for hydration */
+@keyframes hero-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-fade { animation: hero-fade-up 0.7s cubic-bezier(0.22, 0, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-fade { animation: none; }
 }

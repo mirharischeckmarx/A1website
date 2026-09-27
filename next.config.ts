@@ -9,7 +9,7 @@ const cspProd = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://logo.clearbit.com https://upload.wikimedia.org https://www.gstatic.com https://a1tecno.com",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
   "worker-src 'self' blob:",
@@ -52,10 +52,6 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "logo.clearbit.com" },
-      { protocol: "https", hostname: "upload.wikimedia.org" },
-      { protocol: "https", hostname: "www.gstatic.com" },
-      { protocol: "https", hostname: "a1tecno.com" },
     ],
   },
   async headers() {

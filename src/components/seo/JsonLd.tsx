@@ -1,7 +1,20 @@
+import {
+  offices,
+  HQ_OFFICE,
+  PRIMARY_EMAIL,
+  PRIMARY_PHONE,
+  OFFICE_DAYS,
+  OFFICE_HOURS_OPENS,
+  OFFICE_HOURS_CLOSES,
+  schemaPhone,
+} from "@/data/offices";
+import { SITE_URL, SITE_NAME, ORG_ID, FOUNDING_YEAR } from "@/data/site";
+import { services } from "@/data/services";
+
 type JsonLdProps = { data: Record<string, unknown> };
 
-// Safely serialize JSON for inline <script> — prevents </script> breakout (CWE-79)
-function safeJson(obj: unknown): string {
+/** Safely serialize JSON for inline <script> — prevents </script> breakout (CWE-79). */
+export function safeJson(obj: unknown): string {
   return JSON.stringify(obj)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
@@ -19,7 +32,16 @@ export default function JsonLd({ data }: JsonLdProps) {
   );
 }
 
-const SITE_URL = "https://a1tecno.com";
+const areaServed = offices.map((o) => ({ "@type": "Country", name: o.countryName }));
+
+/** schema.org PostalAddress for an office from src/data/offices.ts */
+export function postalAddress(o: (typeof offices)[number]) {
+  return {
+    "@type": "PostalAddress",
+    ...o.postal,
+    addressCountry: o.countryCode,
+  };
+}
 
 export function BreadcrumbJsonLd({
   items,
@@ -54,18 +76,8 @@ export function ServiceJsonLd({
     name,
     description,
     url: `${SITE_URL}${url}`,
-    provider: {
-      "@type": "Organization",
-      name: "A1 Technology",
-      url: SITE_URL,
-    },
-    areaServed: [
-      { "@type": "Country", name: "India" },
-      { "@type": "Country", name: "United Arab Emirates" },
-      { "@type": "Country", name: "South Africa" },
-      { "@type": "Country", name: "Kenya" },
-      { "@type": "Country", name: "United States" },
-    ],
+    provider: { "@id": ORG_ID },
+    areaServed,
   };
   return <JsonLd data={data} />;
 }
@@ -90,44 +102,44 @@ export function FAQJsonLd({
   return <JsonLd data={data} />;
 }
 
+/**
+ * ProfessionalService node for the contact page. It references the single
+ * root Organization (rendered in app/layout.tsx) via its "@id".
+ */
 export function LocalBusinessJsonLd() {
   const data = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    name: "A1 Technology",
+    "@id": `${SITE_URL}/contact#business`,
+    name: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     image: `${SITE_URL}/og-image.png`,
     description:
-      "Enterprise-grade cybersecurity, IT solutions, cloud security, and digital transformation services.",
-    foundingDate: "2020",
-    priceRange: "$$$$",
-    telephone: "+91-120-4365353",
-    email: "info@a1tecno.com",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "Platina Heights, A26, C Block Phase 2, Industrial Area, Sector 62",
-      addressLocality: "Noida",
-      addressRegion: "Uttar Pradesh",
-      postalCode: "201309",
-      addressCountry: "IN",
-    },
+      "Enterprise cybersecurity, IT solutions, cloud security and digital transformation services.",
+    foundingDate: String(FOUNDING_YEAR),
+    parentOrganization: { "@id": ORG_ID },
+    telephone: schemaPhone(PRIMARY_PHONE),
+    email: PRIMARY_EMAIL,
+    address: postalAddress(HQ_OFFICE),
+    areaServed,
     openingHoursSpecification: {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      opens: "09:00",
-      closes: "18:00",
+      dayOfWeek: [...OFFICE_DAYS],
+      opens: OFFICE_HOURS_OPENS,
+      closes: OFFICE_HOURS_CLOSES,
     },
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Cybersecurity Services",
-      itemListElement: [
-        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Network Security Solutions" } },
-        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Cloud Security Solutions" } },
-        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Application Security Solutions" } },
-        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Data Security Solutions" } },
-        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Managed Security Services" } },
-      ],
+      itemListElement: services.map((svc) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: svc.title,
+          url: `${SITE_URL}/services/${svc.slug}`,
+        },
+      })),
     },
   };
   return <JsonLd data={data} />;

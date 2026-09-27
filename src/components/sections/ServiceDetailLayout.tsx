@@ -1,25 +1,9 @@
-"use client";
-
-import { Suspense } from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import GlassCard from "@/components/ui/GlassCard";
-import dynamic from "next/dynamic";
-import { ComponentType } from "react";
+import ServiceViz from "@/components/sections/ServiceViz";
 
-const ParticleField = dynamic(
-  () => import("@/components/three/ParticleField"),
-  { ssr: false, loading: () => null }
-);
-
-// Domain-specific 3D visualizations
-const vizComponents: Record<string, ComponentType> = {
-  "data-security": dynamic(() => import("@/components/three/DataSecurityViz"), { ssr: false, loading: () => null }),
-  "network-security": dynamic(() => import("@/components/three/NetworkSecurityViz"), { ssr: false, loading: () => null }),
-  "cloud-security": dynamic(() => import("@/components/three/CloudSecurityViz"), { ssr: false, loading: () => null }),
-  "app-security": dynamic(() => import("@/components/three/AppSecurityViz"), { ssr: false, loading: () => null }),
-  "info-security": dynamic(() => import("@/components/three/InfoSecurityViz"), { ssr: false, loading: () => null }),
-};
+// Keys handled by ServiceViz; anything else falls back to the particle field.
+const VIZ_KEYS = new Set(["data-security", "network-security", "cloud-security", "app-security", "info-security"]);
 
 interface SubService {
   title: string;
@@ -34,6 +18,8 @@ interface ServiceDetailProps {
   description: string;
   subServices: SubService[];
   visualization?: string;
+  /** Optional cross-link to a closely related service page. */
+  related?: { href: string; title: string; description: string };
 }
 
 export default function ServiceDetailLayout({
@@ -43,38 +29,35 @@ export default function ServiceDetailLayout({
   description,
   subServices,
   visualization,
+  related,
 }: ServiceDetailProps) {
-  const VizComponent = visualization ? vizComponents[visualization] : null;
+  const hasViz = !!visualization && VIZ_KEYS.has(visualization);
 
   return (
     <>
-      {/* Hero with domain-specific 3D viz */}
+      {/* Hero with domain-specific 3D viz (the only WebGL canvas on the page) */}
       <section className="relative min-h-[60vh] flex items-center overflow-hidden cyber-grid">
-        {VizComponent ? <VizComponent /> : <ParticleField density={0.3} />}
+        <ServiceViz visualization={visualization} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black z-[1]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent z-[1]" />
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
+          <div className="hero-fade">
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-gray-600 font-mono mb-6">
-              <Link href="/services" className="hover:text-[#A100FF] transition-colors">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-gray-400 font-mono mb-6">
+              <Link href="/services" className="hover:text-[#B84DFF] transition-colors">
                 Services
               </Link>
-              <span>/</span>
-              <span className="text-gray-400">{title}</span>
-            </div>
+              <span aria-hidden="true">/</span>
+              <span className="text-gray-300" aria-current="page">{title}</span>
+            </nav>
 
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
               {tag}
             </span>
             <h1 className="text-4xl md:text-6xl font-bold text-white mt-4 leading-tight">
               {title}
             </h1>
-            <p className="text-[#A100FF] text-lg font-mono mt-2 opacity-70">
+            <p className="text-[#B84DFF] text-lg font-mono mt-2 opacity-70">
               {subtitle}
             </p>
             <p className="text-gray-400 mt-6 max-w-2xl text-lg leading-relaxed">
@@ -88,33 +71,46 @@ export default function ServiceDetailLayout({
                 All Services
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Inline 3D visualization panel (shows the viz again alongside content) */}
-      {VizComponent && (
-        <section className="py-16">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="glass-panel overflow-hidden relative h-[350px] md:h-[450px]">
-              <VizComponent />
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(10,10,20,0.9)] via-transparent to-transparent z-10" />
-              <div className="absolute bottom-6 left-6 z-20">
-                <span className="text-[10px] text-[#A100FF] font-mono uppercase tracking-[0.2em]">
-                  // Live {title} Visualization
+      {/* At-a-glance panel (static — the 3D viz renders once, in the hero) */}
+      <section className="py-16">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="glass-panel relative overflow-hidden p-6 md:p-8">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+              <div>
+                <span className="text-xs text-[#B84DFF] font-mono uppercase tracking-[0.2em]">
+                  {"// "}{tag}
                 </span>
-                <p className="text-gray-500 text-xs mt-1 max-w-md">
-                  Real-time 3D representation of {title.toLowerCase()} architecture and threat vectors.
-                </p>
+                <h2 className="text-white text-lg font-semibold mt-2">
+                  {title} at a glance
+                </h2>
+                {hasViz && (
+                  <p className="text-gray-400 text-xs mt-1 max-w-md">
+                    The visualisation above is an illustrative 3D representation of{" "}
+                    {title.toLowerCase()} architecture and threat vectors.
+                  </p>
+                )}
               </div>
-              <div className="absolute bottom-6 right-6 z-20 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#A100FF] animate-pulse" />
-                <span className="text-[10px] text-gray-600 font-mono">ACTIVE</span>
-              </div>
+              <span className="text-xs text-gray-400 font-mono uppercase tracking-[0.2em] tabular">
+                {String(subServices.length).padStart(2, "0")} capability areas
+              </span>
             </div>
+            <ul className="flex flex-wrap gap-2">
+              {subServices.map((sub) => (
+                <li
+                  key={sub.title}
+                  className="px-3 py-1.5 text-xs text-gray-300 border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.04)] rounded-full"
+                >
+                  {sub.title}
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* Sub-services */}
       <section className="py-24">
@@ -123,7 +119,7 @@ export default function ServiceDetailLayout({
             {subServices.map((sub, i) => (
               <GlassCard key={sub.title} delay={i * 0.08} hover={true}>
                 <div className="flex items-start gap-4">
-                  <div className="shrink-0 w-10 h-10 flex items-center justify-center border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.03)] text-[#A100FF] font-mono text-sm font-bold">
+                  <div className="shrink-0 w-10 h-10 flex items-center justify-center border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.03)] text-[#B84DFF] font-mono text-sm font-bold">
                     {String(i + 1).padStart(2, "0")}
                   </div>
                   <div>
@@ -136,8 +132,8 @@ export default function ServiceDetailLayout({
                     {sub.features && sub.features.length > 0 && (
                       <div className="space-y-2">
                         {sub.features.map((feat) => (
-                          <div key={feat} className="flex items-start gap-2 text-xs text-gray-500">
-                            <span className="text-[#A100FF] mt-0.5">▹</span>
+                          <div key={feat} className="flex items-start gap-2 text-xs text-gray-400">
+                            <span className="text-[#B84DFF] mt-0.5">▹</span>
                             {feat}
                           </div>
                         ))}
@@ -151,15 +147,35 @@ export default function ServiceDetailLayout({
         </div>
       </section>
 
+      {/* Related service cross-link */}
+      {related && (
+        <section className="pb-8">
+          <div className="max-w-7xl mx-auto px-6">
+            <Link
+              href={related.href}
+              className="glass-panel p-6 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 hover:border-[rgba(161,0,255,0.4)] transition-colors group"
+            >
+              <div>
+                <span className="text-xs text-[#B84DFF] font-mono uppercase tracking-[0.2em]">
+                  {"// Related service"}
+                </span>
+                <h2 className="text-white text-lg font-semibold mt-2 group-hover:text-[#B84DFF] transition-colors">
+                  {related.title}
+                </h2>
+                <p className="text-gray-400 text-sm mt-1 max-w-2xl">{related.description}</p>
+              </div>
+              <span className="text-[#B84DFF] text-sm font-semibold uppercase tracking-wider shrink-0">
+                View service &rarr;
+              </span>
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* CTA */}
       <section className="py-16">
         <div className="max-w-4xl mx-auto px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-panel p-10 holo-shimmer"
-          >
+          <div className="glass-panel p-10 holo-shimmer">
             <h3 className="text-2xl font-bold text-white mb-3">
               Ready to Secure Your Infrastructure?
             </h3>
@@ -170,7 +186,7 @@ export default function ServiceDetailLayout({
             <Link href="/contact" className="cyber-btn cyber-btn-filled">
               Contact Now
             </Link>
-          </motion.div>
+          </div>
         </div>
       </section>
     </>

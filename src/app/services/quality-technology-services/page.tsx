@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Quality Technology Services — QE, Observability, AI & Automation",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/quality-technology-services",
+  title: "Quality Engineering & Observability",
   description:
-    "Quality technology services: quality engineering with 63% testing time reduction, full-stack observability, AIOps, AI engineering, and intelligent business process automation.",
-  openGraph: {
-    title: "Quality Technology Services | A1 Technology",
-    description: "Next-gen quality engineering, observability platforms, AI adoption, and intelligent automation for enterprises.",
-    url: "https://a1tecno.com/services/quality-technology-services",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/quality-technology-services" },
-};
+    "Quality engineering, full-stack observability, integrated operations support, AI engineering and intelligent automation for enterprise technology teams.",
+  ogDescription: "Quality engineering, observability, AI engineering and intelligent automation for enterprises.",
+  image: "/og/quality-technology-services.png",
+});
 
 export default function QualityTechnologyServicesPage() {
   return (
@@ -23,16 +21,16 @@ export default function QualityTechnologyServicesPage() {
       tag="// QUALITY TECHNOLOGY SERVICES"
       title="Quality Technology Services"
       subtitle="QE / OBSERVABILITY / AI ENGINEERING / AUTOMATION"
-      description="Next-generation quality engineering, observability platforms, AI adoption, and intelligent automation — transforming how enterprises build, monitor, and operate secure technology ecosystems."
+      description="Quality engineering, observability, AI adoption and intelligent automation — helping enterprises build, monitor and operate reliable, secure technology."
       visualization="app-security"
       subServices={[
         {
           title: "Quality Engineering",
           description:
-            "Transformation assurance with proprietary frameworks. Continuous testing pipelines that reduce testing time by 63% while achieving broader coverage through AI-assisted test generation.",
+            "Transformation assurance with proprietary frameworks. Continuous testing pipelines that shorten test cycles and broaden coverage, supported by AI-assisted test generation.",
           features: [
             "Transformation Assurance (QRACE, COMPAS, Anabot)",
-            "Continuous Assurance — 63% testing time reduction",
+            "Continuous Assurance — automated regression in CI/CD",
             "Non-Functional Requirement (NFR) Engineering",
             "Release Engineering and deployment validation",
           ],
@@ -51,9 +49,9 @@ export default function QualityTechnologyServicesPage() {
         {
           title: "Integrated Ops Support",
           description:
-            "Operations Command Center with customer-experience-led monitoring. Achieve 60% MTTR reduction through intelligent incident routing and automated escalation.",
+            "Operations command centre support with customer-experience-led monitoring, helping reduce time to resolve through smarter incident routing and automated escalation.",
           features: [
-            "Ops Command Center — 60% MTTR reduction",
+            "Ops command centre setup and support",
             "CX-Led Command Centre for business-critical apps",
             "Intelligent incident triage and routing",
             "Runbook automation and self-healing",
@@ -62,7 +60,7 @@ export default function QualityTechnologyServicesPage() {
         {
           title: "AI Engineering",
           description:
-            "End-to-end AI adoption from data foundations to production deployment. Generative AI, enterprise search, contact center AI, and document processing at enterprise scale.",
+            "End-to-end AI adoption from data foundations to production deployment. Generative AI, enterprise search, contact-centre AI and document processing.",
           features: [
             "AI Foundations — Data Quality and Observability",
             "Gen AI adoption and Enterprise AI Search",
@@ -73,7 +71,7 @@ export default function QualityTechnologyServicesPage() {
         {
           title: "Intelligent Automation",
           description:
-            "Business process and infrastructure automation powered by AI. Cloud migration automation, RPA, and workflow orchestration that eliminates manual toil.",
+            "Business process and infrastructure automation powered by AI. Cloud migration automation, RPA and workflow orchestration that reduce manual effort.",
           features: [
             "Business Process Automation (RPA + AI)",
             "Infrastructure Automation and Cloud Migration",

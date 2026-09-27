@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { startRenderLoop, cappedPixelRatio, isLowPowerDevice } from "@/lib/three/renderGate";
 
 /* ── Office coordinates (normalized 0-1 for equirectangular projection) ── */
 const offices = [
@@ -46,7 +47,8 @@ export default function NetworkMap() {
     const parent = canvas.parentElement!;
     let w = parent.clientWidth;
     let h = parent.clientHeight;
-    const dpr = Math.min(devicePixelRatio, 2);
+    const dpr = cappedPixelRatio(2);
+    const lowPower = isLowPowerDevice();
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext("2d")!;
@@ -76,7 +78,7 @@ export default function NetworkMap() {
 
     // Floating particles in the background
     const bgParticles: { x: number; y: number; vx: number; vy: number; size: number; alpha: number }[] = [];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < (lowPower ? 30 : 60); i++) {
       bgParticles.push({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -87,12 +89,10 @@ export default function NetworkMap() {
       });
     }
 
-    let frameId: number;
     let t = 0;
     let spawnTimer = 0;
 
     const animate = () => {
-      frameId = requestAnimationFrame(animate);
       t += 0.016;
       ctx.clearRect(0, 0, w, h);
 
@@ -103,16 +103,17 @@ export default function NetworkMap() {
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Grid dots
+      // Grid dots — batched into a single path/fill
       ctx.fillStyle = "rgba(30, 50, 80, 0.25)";
       const gridSpacing = 30;
+      ctx.beginPath();
       for (let gx = 0; gx < w; gx += gridSpacing) {
         for (let gy = 0; gy < h; gy += gridSpacing) {
-          ctx.beginPath();
+          ctx.moveTo(gx + 0.5, gy);
           ctx.arc(gx, gy, 0.5, 0, Math.PI * 2);
-          ctx.fill();
         }
       }
+      ctx.fill();
 
       // Background particles
       ctx.save();
@@ -326,18 +327,9 @@ export default function NetworkMap() {
       // Status text top-right
       ctx.textAlign = "right";
       ctx.fillText(`NODES: ${offices.length} | LINKS: ${connections.length}`, w - 22, 30);
-
-      // Bottom-left uptime
-      ctx.textAlign = "left";
-      ctx.fillText("UPTIME: 99.99%", 22, h - 22);
-
-      // Bottom-right threat count
-      const threatCount = Math.floor(2800 + Math.sin(t * 0.5) * 50);
-      ctx.textAlign = "right";
-      ctx.fillText(`THREATS BLOCKED: ${threatCount}`, w - 22, h - 22);
     };
 
-    animate();
+    const loop = startRenderLoop(canvas, animate);
 
     // Resize handler
     const onResize = () => {
@@ -347,14 +339,15 @@ export default function NetworkMap() {
       canvas.height = h * dpr;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+      loop.invalidate();
     };
     window.addEventListener("resize", onResize);
 
     return () => {
-      cancelAnimationFrame(frameId);
+      loop.dispose();
       window.removeEventListener("resize", onResize);
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="w-full h-full" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="w-full h-full" />;
 }

@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Network Security Assessment — VAPT, Wireless & Architecture Review",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/network-security-assessment",
+  title: "Network Security Assessment & VAPT",
   description:
-    "Professional network security assessments: penetration testing (VAPT), wireless security, architecture review, server hardening, Active Directory audits, and CIS/NIST compliance.",
-  openGraph: {
-    title: "Network Security Assessment | A1 Technology",
-    description: "Offensive security assessments: VAPT, wireless testing, architecture review, and compliance-aligned server hardening.",
-    url: "https://a1tecno.com/services/network-security-assessment",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/network-security-assessment" },
-};
+    "Network penetration testing (VAPT), wireless and architecture review, firewall configuration audits, server hardening and Active Directory assessment.",
+  ogDescription: "Offensive network testing: VAPT, wireless, architecture and firewall reviews, hardening and AD assessment.",
+  image: "/og/network-security-assessment.png",
+});
 
 export default function NetworkSecurityAssessmentPage() {
   return (
@@ -23,7 +21,7 @@ export default function NetworkSecurityAssessmentPage() {
       tag="// NETWORK SECURITY ASSESSMENT"
       title="Network Security Assessment"
       subtitle="VAPT / WIRELESS / ARCHITECTURE / HARDENING"
-      description="Our offensive security team conducts thorough assessments of your network infrastructure — identifying vulnerabilities, misconfigurations, and attack paths before adversaries exploit them."
+      description="Our offensive security team tests your network infrastructure as an attacker would — identifying vulnerabilities, misconfigurations and attack paths, and giving you a prioritised remediation plan."
       visualization="network-security"
       subServices={[
         {
@@ -80,6 +78,12 @@ export default function NetworkSecurityAssessmentPage() {
             "Assessment of Active Directory security posture including GPO review, Kerberos delegation analysis, trust relationship audit, and VPN configuration hardening.",
         },
       ]}
+      related={{
+        href: "/services/network-security-solutions",
+        title: "Need help deploying and running the fixes?",
+        description:
+          "Our Network Security Solutions service designs, deploys and manages anti-ransomware, endpoint protection, vulnerability management and DNS security.",
+      }}
     />
     </>
   );

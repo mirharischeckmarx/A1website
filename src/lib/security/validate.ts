@@ -47,14 +47,15 @@ export function optionalString(
 
 // ── Common formats ──
 
-const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+// Shared with the client-side contact form so both sides agree on "valid".
+export const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 export function requireEmail(field: string, v: unknown): string {
   const s = requireString(field, v, { max: 254 });
   if (!EMAIL_RE.test(s)) throw new ValidationError(field, "invalid email format");
   return s.toLowerCase();
 }
 
-const PHONE_RE = /^[+0-9 ()-]{7,20}$/;
+export const PHONE_RE = /^[+0-9 ()-]{7,20}$/;
 export function optionalPhone(field: string, v: unknown): string | undefined {
   const s = optionalString(field, v, { max: 20 });
   if (s == null) return undefined;
@@ -139,16 +140,10 @@ export function safeJsonForScript(value: unknown): string {
 }
 
 // ── Contact-form helper bundling typical fields ──
+// Shared by the client form (src/app/contact/page.tsx) and the route handler
+// (src/app/api/contact/route.ts) so both sides enforce identical rules.
 
-export type ContactInput = {
-  name: string;
-  email: string;
-  company?: string;
-  topic?: string;
-  message: string;
-};
-
-const CONTACT_TOPICS = [
+export const CONTACT_TOPICS = [
   "Network Security",
   "Data Security",
   "Information Security",
@@ -157,14 +152,93 @@ const CONTACT_TOPICS = [
   "General Requirement",
 ] as const;
 
-export function parseContact(raw: Record<string, unknown>): ContactInput {
+export type ContactTopic = (typeof CONTACT_TOPICS)[number];
+
+export const CONTACT_LIMITS = {
+  name: { min: 2, max: 120 },
+  email: { max: 254 },
+  company: { max: 200 },
+  phone: { max: 20 },
+  message: { min: 10, max: 4000 },
+} as const;
+
+export type ContactInput = {
+  name: string;
+  email: string;
+  company?: string;
+  phone?: string;
+  topic?: ContactTopic;
+  message: string;
+  consent: true;
+};
+
+export type ContactFieldErrors = Partial<Record<keyof ContactInput, string>>;
+
+export type ContactValidationResult =
+  | { ok: true; data: ContactInput }
+  | { ok: false; errors: ContactFieldErrors };
+
+/**
+ * Validate every contact field and collect human-readable errors per field
+ * (rather than throwing on the first). Safe to run in the browser.
+ */
+export function validateContact(raw: Record<string, unknown>): ContactValidationResult {
+  const errors: ContactFieldErrors = {};
+  const str = (v: unknown) => (isString(v) ? stripControl(v).trim() : "");
+  const L = CONTACT_LIMITS;
+
+  const name = str(raw.name);
+  if (!name) errors.name = "Name is required";
+  else if (name.length < L.name.min) errors.name = `Name must be at least ${L.name.min} characters`;
+  else if (name.length > L.name.max) errors.name = `Name must be at most ${L.name.max} characters`;
+
+  const email = str(raw.email);
+  if (!email) errors.email = "Email is required";
+  else if (email.length > L.email.max || !EMAIL_RE.test(email)) errors.email = "Enter a valid email address";
+
+  const company = str(raw.company);
+  if (company.length > L.company.max) errors.company = `Company must be at most ${L.company.max} characters`;
+
+  const phone = str(raw.phone);
+  if (phone && (phone.length > L.phone.max || !PHONE_RE.test(phone))) {
+    errors.phone = "Enter a valid phone number (digits, spaces, + ( ) -)";
+  }
+
+  const topicRaw = str(raw.topic);
+  let topic: ContactTopic | undefined;
+  if (topicRaw) {
+    if ((CONTACT_TOPICS as readonly string[]).includes(topicRaw)) topic = topicRaw as ContactTopic;
+    else errors.topic = "Choose a subject from the list";
+  }
+
+  const message = str(raw.message);
+  if (!message) errors.message = "Message is required";
+  else if (message.length < L.message.min) errors.message = `Message must be at least ${L.message.min} characters`;
+  else if (message.length > L.message.max) errors.message = `Message must be at most ${L.message.max} characters`;
+
+  if (raw.consent !== true) errors.consent = "Please confirm you agree to the Privacy Policy and Terms";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
-    name: requireString("name", raw.name, { min: 2, max: 120 }),
-    email: requireEmail("email", raw.email),
-    company: optionalString("company", raw.company, { max: 200 }),
-    topic: raw.topic
-      ? requireEnum("topic", raw.topic, CONTACT_TOPICS)
-      : undefined,
-    message: stripControl(requireString("message", raw.message, { min: 5, max: 4000 })),
+    ok: true,
+    data: {
+      name,
+      email: email.toLowerCase(),
+      company: company || undefined,
+      phone: phone || undefined,
+      topic,
+      message,
+      consent: true,
+    },
   };
+}
+
+/** Throwing variant for callers that prefer exceptions. */
+export function parseContact(raw: Record<string, unknown>): ContactInput {
+  const res = validateContact(raw);
+  if (!res.ok) {
+    const [field, message] = Object.entries(res.errors)[0] as [string, string];
+    throw new ValidationError(field, message);
+  }
+  return res.data;
 }

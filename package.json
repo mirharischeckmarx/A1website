@@ -1,24 +1,19 @@
 {
-  "name": "cyberforge",
+  "name": "a1-technology-website",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "audit:high": "npm audit --omit=dev --audit-level=high",
     "security": "npm run audit:high && npm run lint && npm run typecheck"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.5.0",
-    "@types/three": "^0.183.1",
     "framer-motion": "^12.38.0",
-    "gsap": "^3.14.2",
-    "next": "^16.2.6",
+    "next": "^16.3.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "three": "^0.183.2",
@@ -29,13 +24,17 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.183.1",
     "@types/topojson-client": "^3.1.5",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.6",
+    "eslint-config-next": "^16.3.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
   "overrides": {
-    "postcss": "^8.5.10"
+    "postcss": "^8.5.28",
+    "sharp": "^0.35.4",
+    "baseline-browser-mapping": "^2.11.0",
+    "fflate": "^0.8.3"
   }
 }

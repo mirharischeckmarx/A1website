@@ -5,7 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import SectionHeading from "@/components/ui/SectionHeading";
 import dynamic from "next/dynamic";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
+import { startRenderLoop } from "@/lib/three/renderGate";
 
 const ParticleField = dynamic(
   () => import("@/components/three/ParticleField"),
@@ -17,25 +18,25 @@ const platformPartners = [
   {
     name: "Amazon Web Services",
     short: "AWS",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Amazon_Web_Services_Logo.svg/512px-Amazon_Web_Services_Logo.svg.png",
+    logo: "/images/partners/aws.svg",
     desc: "Cloud Infrastructure",
   },
   {
     name: "Google Cloud",
     short: "GCP",
-    logo: "https://www.gstatic.com/devrel-devsite/prod/v0e0f589edd85502a40b9d2c4e47f452e6b7c08f4e177c4b5f6be8e3db3e8ac16/cloud/images/cloud-logo.svg",
+    logo: "/images/partners/google-cloud.svg",
     desc: "AI & Analytics",
   },
   {
     name: "Microsoft Azure",
     short: "Azure",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Microsoft_Azure.svg/150px-Microsoft_Azure.svg.png",
+    logo: "/images/partners/microsoft-azure.svg",
     desc: "Enterprise Cloud",
   },
   {
     name: "Salesforce",
     short: "Salesforce",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Salesforce.com_logo.svg/512px-Salesforce.com_logo.svg.png",
+    logo: "/images/partners/salesforce.svg",
     desc: "CRM & Security",
   },
 ];
@@ -65,30 +66,28 @@ const solutionPartners = [
 ];
 
 /* ── Extended Partner Ecosystem logos ── */
-const extendedPartners = [
-  "/images/partners/partner-extra-1.png",
-  "/images/partners/partner-extra-2.jpeg",
-  "/images/partners/partner-extra-3.png",
-  "/images/partners/partner-extra-4.jpeg",
-  "/images/partners/partner-extra-5.png",
-  "/images/partners/partner-extra-6.png",
-  "/images/partners/partner-extra-7.png",
-  "/images/partners/partner-extra-8.png",
-  "/images/partners/partner-extra-9.png",
-  "/images/partners/partner-extra-10.png",
-  "/images/partners/partner-extra-11.png",
-  "/images/partners/partner-extra-12.png",
-  "/images/partners/partner-extra-13.png",
-  "/images/partners/partner-extra-14.png",
-  "/images/partners/partner-extra-15.png",
-  "/images/partners/partner-extra-16.png",
-  "/images/partners/partner-extra-17.png",
-  "/images/partners/partner-extra-18.png",
-  "/images/partners/partner-extra-19.png",
-  "/images/partners/partner-extra-20.jpeg",
-  "/images/partners/partner-extra-21.png",
-  "/images/partners/partner-extra-22.png",
-  "/images/partners/partner-extra-23.png",
+const extendedPartners: { src: string; name: string | null }[] = [
+  { src: "/images/partners/partner-extra-1.png", name: "Checkmarx" },
+  { src: "/images/partners/partner-extra-2.jpeg", name: "Barracuda" },
+  { src: "/images/partners/partner-extra-3.png", name: "Fortinet" },
+  { src: "/images/partners/partner-extra-5.png", name: "Dell" },
+  { src: "/images/partners/partner-extra-6.png", name: "HP" },
+  { src: "/images/partners/partner-extra-7.png", name: "Forcepoint" },
+  { src: "/images/partners/partner-extra-8.png", name: "Fortra" },
+  { src: "/images/partners/partner-extra-9.png", name: "Microsoft" },
+  { src: "/images/partners/partner-extra-10.png", name: "Rapid7" },
+  { src: "/images/partners/partner-extra-11.png", name: "Titus by HelpSystems" },
+  { src: "/images/partners/partner-extra-12.png", name: "Imperva" },
+  { src: "/images/partners/partner-extra-13.png", name: "Elastic" },
+  { src: "/images/partners/partner-extra-14.png", name: "Recorded Future" },
+  { src: "/images/partners/partner-extra-15.png", name: "CrowdStrike" },
+  { src: "/images/partners/partner-extra-16.png", name: "Cisco" },
+  { src: "/images/partners/partner-extra-17.png", name: "Appknox" },
+  { src: "/images/partners/partner-extra-18.png", name: "Nozomi Networks" },
+  { src: "/images/partners/partner-extra-19.png", name: "Blacklight" },
+  { src: "/images/partners/partner-extra-20.jpeg", name: "Delinea" },
+  { src: "/images/partners/partner-extra-21.png", name: "Onapsis" },
+  { src: "/images/partners/partner-extra-22.png", name: "SOCRadar" },
 ];
 
 /* ── Technology Areas ── */
@@ -155,57 +154,122 @@ const techAreas = [
   },
 ];
 
-/* ── Infinite Marquee Row ── */
+/* ── Infinite Marquee Row ──
+   Driven by the shared render gate: no rAF while offscreen / tab hidden,
+   a single static frame under reduced motion. Pauses on hover / focus and
+   via the section's pause button (WCAG 2.2.2). */
+const MARQUEE_GAP = 24; // matches gap-6
+
 function MarqueeRow({
   images,
   speed = 0.5,
   reverse = false,
+  paused = false,
 }: {
-  images: string[];
+  images: { src: string; name: string | null }[];
   speed?: number;
   reverse?: boolean;
+  paused?: boolean;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const xRef = useRef(0);
+  const periodRef = useRef(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const stopped = paused || hovered || focused;
 
+  // Cache the loop period instead of reading scrollWidth every frame.
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
-    let x = 0;
-    let frameId: number;
-    const direction = reverse ? 1 : -1;
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      x += speed * direction * 0.4;
-      if (Math.abs(x) >= track.scrollWidth / 2) x = 0;
-      track.style.transform = `translateX(${x}px)`;
+    const measure = () => {
+      periodRef.current = (track.scrollWidth + MARQUEE_GAP) / 2;
     };
-    animate();
-    return () => cancelAnimationFrame(frameId);
-  }, [speed, reverse]);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
 
-  const doubled = [...images, ...images];
+  useEffect(() => {
+    const container = containerRef.current;
+    const track = trackRef.current;
+    if (!container || !track || stopped) return;
+    const direction = reverse ? 1 : -1;
+    const pxPerMs = speed * 0.4 * 0.06; // same pace as the old 0.4px/frame @ 60fps
+    let last = -1;
+    const loop = startRenderLoop(container, (time) => {
+      const dt = last < 0 ? 0 : Math.min(time - last, 64);
+      last = time;
+      if (loop.gate.reducedMotion) return;
+      const period = periodRef.current;
+      let x = xRef.current + direction * pxPerMs * dt;
+      if (period > 0) {
+        x %= period;
+        if (x > 0) x -= period;
+      }
+      xRef.current = x;
+      track.style.transform = `translate3d(${x}px,0,0)`;
+    });
+    // Reset the delta clock when the gate resumes so we don't jump.
+    const unsub = loop.gate.subscribe(() => {
+      last = -1;
+    });
+    return () => {
+      unsub();
+      loop.dispose();
+    };
+  }, [speed, reverse, stopped]);
 
   return (
-    <div className="overflow-hidden">
+    <div
+      ref={containerRef}
+      className="overflow-hidden"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
       <div
         ref={trackRef}
         className="flex gap-6 will-change-transform"
         style={{ width: "max-content" }}
       >
-        {doubled.map((src, i) => (
-          <div
-            key={i}
-            className="shrink-0 w-[180px] h-[100px] bg-[#0a0a0a] border border-white/5 hover:border-[rgba(161,0,255,0.25)] flex items-center justify-center p-5 rounded-lg transition-all duration-300 group"
-          >
-            <Image
-              src={src}
-              alt={`Partner ${(i % images.length) + 1}`}
-              width={120}
-              height={60}
-              className="max-h-[50px] w-auto object-contain opacity-75 group-hover:opacity-100 transition-all duration-300"
-            />
-          </div>
-        ))}
+        <ul className="contents" role="list">
+          {images.map((logo, i) => (
+            <li
+              key={i}
+              className="shrink-0 w-[180px] h-[100px] bg-[#0a0a0a] border border-white/5 hover:border-[rgba(161,0,255,0.25)] flex items-center justify-center p-5 rounded-lg transition-all duration-300 group"
+            >
+              <Image
+                src={logo.src}
+                alt={logo.name ?? "Technology partner logo"}
+                width={120}
+                height={60}
+                className="max-h-[50px] w-auto object-contain opacity-75 group-hover:opacity-100 transition-all duration-300"
+              />
+            </li>
+          ))}
+        </ul>
+        {/* Duplicate set for the seamless loop — hidden from assistive tech. */}
+        <div className="contents" aria-hidden="true">
+          {images.map((logo, i) => (
+            <div
+              key={i}
+              className="shrink-0 w-[180px] h-[100px] bg-[#0a0a0a] border border-white/5 hover:border-[rgba(161,0,255,0.25)] flex items-center justify-center p-5 rounded-lg transition-all duration-300 group"
+            >
+              <Image
+                src={logo.src}
+                alt=""
+                width={120}
+                height={60}
+                className="max-h-[50px] w-auto object-contain opacity-75 group-hover:opacity-100 transition-all duration-300"
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -220,6 +284,7 @@ export default function TechnologyPage() {
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
+  const [marqueePaused, setMarqueePaused] = useState(false);
   const row1 = extendedPartners.slice(0, 12);
   const row2 = extendedPartners.slice(12);
 
@@ -234,7 +299,7 @@ export default function TechnologyPage() {
         <motion.div className="absolute inset-0 z-0" style={{ scale: heroScale }}>
           <Image
             src="/images/content/partners-banner.jpg"
-            alt="Partners Banner"
+            alt=""
             fill
             priority
             className="object-cover"
@@ -258,17 +323,9 @@ export default function TechnologyPage() {
           style={{ opacity: heroOpacity }}
           className="relative z-10 max-w-[1920px] mx-auto px-6 md:px-12 lg:px-16 py-32 w-full"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: [0.25, 0.1, 0, 1] }}
-            className="max-w-4xl"
-          >
+          <motion.div className="hero-fade max-w-4xl">
             <motion.span
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.06)] text-[#A100FF] text-[11px] uppercase tracking-[0.25em] font-medium mb-8"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.06)] text-[#B84DFF] text-xs uppercase tracking-[0.25em] font-medium mb-8"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#A100FF] animate-pulse" />
               Strategic Technology Partners
@@ -287,9 +344,6 @@ export default function TechnologyPage() {
             </h1>
 
             <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.8 }}
               className="text-[#A2A2A0] mt-8 max-w-xl text-lg leading-relaxed"
             >
               Industry-leading manufacturers and solution providers that enable
@@ -299,9 +353,6 @@ export default function TechnologyPage() {
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9, duration: 0.6 }}
               className="flex flex-wrap gap-4 mt-10"
             >
               <Link href="/contact" className="cyber-btn cyber-btn-filled">
@@ -330,7 +381,7 @@ export default function TechnologyPage() {
                 <span className="text-3xl md:text-4xl font-semibold text-white tracking-tight">
                   {stat.value}
                 </span>
-                <span className="text-[#616160] text-xs uppercase tracking-[0.15em] mt-1">
+                <span className="text-[#8a8a88] text-xs uppercase tracking-[0.15em] mt-1">
                   {stat.label}
                 </span>
               </div>
@@ -377,7 +428,7 @@ export default function TechnologyPage() {
                   <span className="text-white text-sm font-medium opacity-80 group-hover:opacity-100 transition-opacity block">
                     {partner.name}
                   </span>
-                  <span className="text-[#616160] text-[11px] uppercase tracking-[0.15em] mt-1 block group-hover:text-[#A100FF] transition-colors duration-500">
+                  <span className="text-[#8a8a88] text-xs uppercase tracking-[0.15em] mt-1 block group-hover:text-[#B84DFF] transition-colors duration-500">
                     {partner.desc}
                   </span>
                 </div>
@@ -427,7 +478,7 @@ export default function TechnologyPage() {
                 </div>
 
                 {/* Name */}
-                <span className="relative z-10 text-[#616160] text-xs font-medium group-hover:text-white transition-colors duration-300 text-center leading-tight tracking-wide">
+                <span className="relative z-10 text-[#8a8a88] text-xs font-medium group-hover:text-white transition-colors duration-300 text-center leading-tight tracking-wide">
                   {partner.name}
                 </span>
               </motion.div>
@@ -445,9 +496,25 @@ export default function TechnologyPage() {
             description="A broader network of trusted technology vendors powering our comprehensive security solutions."
           />
         </div>
+        <div className="max-w-[1920px] mx-auto px-6 md:px-12 lg:px-16 mb-6 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setMarqueePaused((p) => !p)}
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#A2A2A0] hover:text-white border border-white/15 hover:border-white/30 rounded-md px-3 py-1.5 transition-colors"
+          >
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              {marqueePaused ? (
+                <path d="M3 1.5v9l7.5-4.5z" />
+              ) : (
+                <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />
+              )}
+            </svg>
+            {marqueePaused ? "Play logo carousel" : "Pause logo carousel"}
+          </button>
+        </div>
         <div className="space-y-6">
-          <MarqueeRow images={row1} speed={0.4} />
-          <MarqueeRow images={row2} speed={0.35} reverse />
+          <MarqueeRow images={row1} speed={0.4} paused={marqueePaused} />
+          <MarqueeRow images={row2} speed={0.35} reverse paused={marqueePaused} />
         </div>
       </section>
 
@@ -479,7 +546,7 @@ export default function TechnologyPage() {
                 </span>
 
                 <div className="relative z-10">
-                  <h3 className="text-[#A100FF] text-xs uppercase tracking-[0.18em] mb-5 font-medium flex items-center gap-2">
+                  <h3 className="text-[#B84DFF] text-xs uppercase tracking-[0.18em] mb-5 font-medium flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#A100FF]" />
                     {area.category}
                   </h3>
@@ -489,7 +556,7 @@ export default function TechnologyPage() {
                         key={tool}
                         className="flex items-center gap-3 text-sm text-[#A2A2A0] group-hover:text-white/70 transition-colors duration-300"
                       >
-                        <span className="text-[#A100FF] text-[10px] opacity-60">&gt;</span>
+                        <span className="text-[#B84DFF] text-xs opacity-60">&gt;</span>
                         {tool}
                       </div>
                     ))}
@@ -515,7 +582,7 @@ export default function TechnologyPage() {
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[rgba(161,0,255,0.15)] bg-[rgba(161,0,255,0.04)] text-[#A100FF] text-[11px] uppercase tracking-[0.2em] font-medium mb-6">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[rgba(161,0,255,0.15)] bg-[rgba(161,0,255,0.04)] text-[#B84DFF] text-xs uppercase tracking-[0.2em] font-medium mb-6">
               <span className="w-1 h-1 rounded-full bg-[#A100FF]" />
               Let&apos;s Build Together
             </span>

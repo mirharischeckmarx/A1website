@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
 import ServiceDetailLayout from "@/components/sections/ServiceDetailLayout";
 import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/JsonLd";
+import { pageMetadata } from "@/lib/seo/pageMetadata";
 
-export const metadata: Metadata = {
-  title: "Information Security Solutions — SIEM, SOAR, UBA & AI Threat Hunting",
+export const metadata: Metadata = pageMetadata({
+  path: "/services/information-security-solutions",
+  title: "SIEM, SOAR & Threat Hunting Solutions",
   description:
-    "Information security solutions: next-gen SIEM, SOAR automation, user behavior analytics, cyber risk scoring, enterprise encryption, and AI-powered threat hunting services.",
-  openGraph: {
-    title: "Information Security Solutions | A1 Technology",
-    description: "Advanced InfoSec: SIEM, SOAR orchestration, UBA, encryption, and AI-driven threat hunting for enterprise protection.",
-    url: "https://a1tecno.com/services/information-security-solutions",
-  },
-  alternates: { canonical: "https://a1tecno.com/services/information-security-solutions" },
-};
+    "Information security solutions: SIEM and SOAR deployment, user behaviour analytics, cyber risk scoring, encryption and threat hunting services.",
+  ogDescription: "SIEM, SOAR, user behaviour analytics, encryption and threat hunting for enterprise security teams.",
+  image: "/og/information-security-solutions.png",
+});
 
 export default function InformationSecuritySolutionsPage() {
   return (
     <>
       <BreadcrumbJsonLd items={[{ name: "Home", url: "/" }, { name: "Services", url: "/services" }, { name: "Information Security Solutions", url: "/services/information-security-solutions" }]} />
-      <ServiceJsonLd name="Information Security Solutions" description="Next-gen SIEM, SOAR orchestration, UBA, encryption, and AI-driven threat hunting." url="/services/information-security-solutions" />
+      <ServiceJsonLd name="Information Security Solutions" description="SIEM and SOAR deployment, user behaviour analytics, cyber risk scoring, encryption and threat hunting services." url="/services/information-security-solutions" />
       <ServiceDetailLayout
       tag="// INFORMATION SECURITY SOLUTIONS"
       title="Information Security Solutions"
@@ -29,7 +27,7 @@ export default function InformationSecuritySolutionsPage() {
         {
           title: "Security Information & Event Management (SIEM)",
           description:
-            "Next-generation SIEM deployment with real-time log correlation, ML-powered anomaly detection, and automated alert triaging that processes billions of events daily.",
+            "Next-generation SIEM deployment with real-time log correlation, ML-powered anomaly detection, and automated alert triage, sized to your log volumes and retention needs.",
           features: [
             "Real-time log ingestion and correlation",
             "ML-powered anomaly detection and baselining",
@@ -40,7 +38,7 @@ export default function InformationSecuritySolutionsPage() {
         {
           title: "Security Automation Solution (SOAR)",
           description:
-            "Orchestration and automation platform that connects your security stack, automates repetitive workflows, and accelerates incident response from hours to seconds.",
+            "Orchestration and automation platform that connects your security stack, automates repetitive workflows, and shortens incident response times.",
           features: [
             "Pre-built playbooks for common incident types",
             "Multi-vendor tool integration and orchestration",
@@ -56,12 +54,12 @@ export default function InformationSecuritySolutionsPage() {
         {
           title: "User Behavior Analytics (UBA)",
           description:
-            "ML-driven user and entity behavior analytics that establish baselines, detect anomalous activity, and identify insider threats and compromised accounts in real time.",
+            "ML-driven user and entity behavior analytics that establish baselines, detect anomalous activity, and flag possible insider threats and compromised accounts.",
         },
         {
           title: "Enterprise Security Operations & Orchestration",
           description:
-            "Unified security operations platform that consolidates alerts, automates workflows, and provides executive dashboards across your entire security ecosystem.",
+            "Security operations platforms for your own team that consolidate alerts, automate workflows and provide executive dashboards across your security tools.",
         },
         {
           title: "Cyber Risk Scoring",
@@ -76,12 +74,12 @@ export default function InformationSecuritySolutionsPage() {
         {
           title: "AI-Powered Threat Hunting",
           description:
-            "Proactive threat hunting powered by machine learning models that analyze network telemetry, endpoint behavior, and dark web intelligence to discover hidden threats.",
+            "Proactive, analyst-led threat hunting supported by machine-learning analytics across network telemetry, endpoint behaviour and threat intelligence to uncover threats your alerts missed.",
           features: [
             "Hypothesis-driven and ML-assisted hunting",
             "Dark web and threat intelligence integration",
             "Adversary TTP mapping to MITRE ATT&CK",
-            "Continuous hunting-as-a-service model",
+            "One-off or recurring hunting engagements",
           ],
         },
       ]}

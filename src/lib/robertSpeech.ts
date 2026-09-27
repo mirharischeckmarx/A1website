@@ -5,9 +5,9 @@ export interface SpeechSegment {
 
 export const robertDialogue: SpeechSegment[] = [
   {
-    text: "The threat landscape is evolving at an unprecedented pace. Every 39 seconds, a new cyber attack is launched somewhere in the world. No gaps. No guesswork. Security that works.",
+    text: "The threat landscape is evolving at an unprecedented pace, and new attacks are launched around the clock. No gaps. No guesswork. Security that works.",
     caption:
-      "The threat landscape is evolving at an unprecedented pace. Every 39 seconds, a new cyber attack is launched. No gaps. No guesswork. Security that works.",
+      "The threat landscape is evolving fast, and new attacks are launched around the clock. No gaps. No guesswork. Security that works.",
   },
   {
     text: "At A1 Technology, we protect your applications, network, cloud, and infrastructure. Our fully integrated operations center monitors security incidents instantly and responds with advanced threat hunting.",
@@ -36,16 +36,20 @@ export class RobertVoice {
   private utterance: SpeechSynthesisUtterance | null = null;
   private onSpeakingChange: (speaking: boolean) => void;
   private onSegmentChange: (index: number) => void;
+  private onFinished?: () => void;
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private currentSegment = 0;
   private isMuted = false;
   private isCancelled = false;
 
   constructor(
     onSpeakingChange: (speaking: boolean) => void,
-    onSegmentChange: (index: number) => void
+    onSegmentChange: (index: number) => void,
+    onFinished?: () => void
   ) {
     this.onSpeakingChange = onSpeakingChange;
     this.onSegmentChange = onSegmentChange;
+    this.onFinished = onFinished;
 
     if (typeof window !== "undefined") {
       this.synth = window.speechSynthesis;
@@ -69,16 +73,30 @@ export class RobertVoice {
     return english || voices[0] || null;
   }
 
+  private clearTimer() {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
   speak(segmentIndex: number = 0) {
-    if (!this.synth || this.isMuted) return;
+    if (!this.synth || this.isMuted) {
+      this.onFinished?.();
+      return;
+    }
+    this.clearTimer();
+    this.utterance = null;
     this.isCancelled = false;
     this.currentSegment = segmentIndex;
     this.speakSegment();
   }
 
   private speakSegment() {
+    this.timer = null;
     if (!this.synth || this.isCancelled || this.currentSegment >= robertDialogue.length) {
       this.onSpeakingChange(false);
+      this.onFinished?.();
       return;
     }
     this.synth.cancel();
@@ -92,10 +110,15 @@ export class RobertVoice {
     if (voice) utterance.voice = voice;
     utterance.onstart = () => this.onSpeakingChange(true);
     utterance.onend = () => {
+      // Ignore end events from utterances that were cancelled/replaced.
+      if (this.utterance !== utterance) return;
       this.onSpeakingChange(false);
       this.currentSegment++;
-      if (this.currentSegment < robertDialogue.length && !this.isCancelled) {
-        setTimeout(() => this.speakSegment(), 800);
+      if (this.isCancelled) return;
+      if (this.currentSegment < robertDialogue.length) {
+        this.timer = setTimeout(() => this.speakSegment(), 800);
+      } else {
+        this.onFinished?.();
       }
     };
     this.utterance = utterance;
@@ -104,16 +127,21 @@ export class RobertVoice {
 
   skip() {
     if (!this.synth) return;
+    this.clearTimer();
+    this.utterance = null;
     this.synth.cancel();
     this.onSpeakingChange(false);
     this.currentSegment++;
     if (this.currentSegment < robertDialogue.length) {
-      setTimeout(() => this.speakSegment(), 300);
+      this.timer = setTimeout(() => this.speakSegment(), 300);
+    } else {
+      this.onFinished?.();
     }
   }
 
   mute() {
     this.isMuted = true;
+    this.clearTimer();
     if (this.synth) this.synth.cancel();
     this.onSpeakingChange(false);
   }
@@ -128,6 +156,8 @@ export class RobertVoice {
 
   stop() {
     this.isCancelled = true;
+    this.clearTimer();
+    this.utterance = null;
     if (this.synth) this.synth.cancel();
     this.onSpeakingChange(false);
   }

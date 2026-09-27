@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import SectionHeading from "@/components/ui/SectionHeading";
 import GlassCard from "@/components/ui/GlassCard";
 import dynamic from "next/dynamic";
+import { offices as officeData, PRIMARY_EMAIL } from "@/data/offices";
+import { STATS, FOUNDING_YEAR } from "@/data/site";
 
 const ParticleField = dynamic(
   () => import("@/components/three/ParticleField"),
@@ -20,17 +22,17 @@ const differentiators = [
   {
     title: "Direct Expert Access",
     description:
-      "You get direct access to certified engineers and 24/7 mission-critical support by our global team. No barriers, no scripted support calls.",
+      "You get direct access to certified engineers and SLA-backed support from our team across five countries. No barriers, no scripted support calls.",
   },
   {
     title: "Powerful Ecosystem",
     description:
-      "We offer best-of-breed solutions thanks to our close ties with the world's leading network and security technology vendors.",
+      `We offer best-of-breed solutions through ${STATS.partners} partnerships with established network and security technology vendors.`,
   },
   {
     title: "Superior Project Execution",
     description:
-      "We offer skilled project management and perfect interdisciplinary alignment. Experience peace of mind during the rollout of your project.",
+      "Structured project management and close alignment between disciplines, so your rollout stays predictable from design to handover.",
   },
   {
     title: "Lean and Agile",
@@ -50,56 +52,29 @@ const differentiators = [
 ];
 
 const stats = [
-  { value: 5, suffix: "+", label: "Years Experience" },
-  { value: 30, suffix: "+", label: "Solution Partners" },
-  { value: 60, suffix: "+", label: "Projects Delivered" },
-  { value: 50, suffix: "+", label: "Happy Clients" },
-  { value: 5, suffix: "", label: "Countries" },
-  { value: 24, suffix: "/7", label: "SOC Operations" },
+  { value: STATS.yearsValue, suffix: "+", label: "Years Experience" },
+  { value: STATS.partnersValue, suffix: "+", label: "Solution Partners" },
+  { value: STATS.projectsValue, suffix: "+", label: "Projects Delivered" },
+  { value: STATS.clientsValue, suffix: "+", label: "Clients" },
+  { value: STATS.countriesValue, suffix: "", label: "Countries" },
 ];
 
-const offices = [
-  {
-    region: "IN",
-    city: "Noida",
-    country: "India",
-    role: "Global Headquarters",
-    top: "42%",
-    left: "68%",
-  },
-  {
-    region: "AE",
-    city: "Dubai",
-    country: "UAE",
-    role: "Middle East Operations",
-    top: "44%",
-    left: "58%",
-  },
-  {
-    region: "ZA",
-    city: "Centurion",
-    country: "South Africa",
-    role: "Southern Africa Hub",
-    top: "72%",
-    left: "54%",
-  },
-  {
-    region: "KE",
-    city: "Nairobi",
-    country: "Kenya",
-    role: "East Africa Hub",
-    top: "55%",
-    left: "56%",
-  },
-  {
-    region: "US",
-    city: "Boston",
-    country: "USA",
-    role: "Americas Operations",
-    top: "36%",
-    left: "25%",
-  },
-];
+/** Approximate marker positions on the stylised map, keyed by country code. */
+const MAP_POSITIONS: Record<string, { top: string; left: string }> = {
+  IN: { top: "42%", left: "68%" },
+  AE: { top: "44%", left: "58%" },
+  ZA: { top: "72%", left: "54%" },
+  KE: { top: "55%", left: "56%" },
+  US: { top: "36%", left: "25%" },
+};
+
+const offices = officeData.map((o) => ({
+  region: o.countryCode,
+  city: o.short,
+  country: o.region,
+  role: o.label,
+  ...(MAP_POSITIONS[o.countryCode] ?? { top: "50%", left: "50%" }),
+}));
 
 /* ------------------------------------------------------------------ */
 /*  Animated Counter                                                   */
@@ -116,28 +91,32 @@ function AnimatedCounter({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-40px" });
-  const [display, setDisplay] = useState(0);
+  const reduceMotion = useReducedMotion();
 
+  // The final value is server-rendered; the count-up is a client-only
+  // enhancement that writes to the DOM directly and is skipped entirely
+  // when the visitor prefers reduced motion.
   useEffect(() => {
-    if (!isInView) return;
-    let start = 0;
-    const increment = value / (duration * 60);
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= value) {
-        setDisplay(value);
-        clearInterval(timer);
-      } else {
-        setDisplay(Math.floor(start));
-      }
-    }, 1000 / 60);
-    return () => clearInterval(timer);
-  }, [isInView, value, duration]);
+    const el = ref.current;
+    if (!el || !isInView || reduceMotion) return;
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / (duration * 1000), 1);
+      el.textContent = `${Math.floor(value * t)}${suffix}`;
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else el.textContent = `${value}${suffix}`;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.textContent = `${value}${suffix}`;
+    };
+  }, [isInView, reduceMotion, value, suffix, duration]);
 
   return (
     <span ref={ref} className="tabular-nums">
-      {display}
-      {suffix}
+      {`${value}${suffix}`}
     </span>
   );
 }
@@ -155,8 +134,8 @@ export default function AboutPage() {
       <section className="relative min-h-[90vh] flex items-center overflow-hidden">
         {/* Background image */}
         <Image
-          src="/images/content/about-banner.png"
-          alt="A1 Technology"
+          src="/images/content/about-banner.webp"
+          alt=""
           fill
           priority
           className="object-cover object-center"
@@ -166,13 +145,9 @@ export default function AboutPage() {
         <ParticleField density={0.4} />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32 w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: "easeOut" }}
-          >
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
-              // ABOUT A1 TECHNOLOGY
+          <motion.div className="hero-fade">
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
+              {"// ABOUT A1 TECHNOLOGY"}
             </span>
             <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white mt-6 leading-[1.05] tracking-tight">
               Building Cyber Resilience
@@ -180,7 +155,7 @@ export default function AboutPage() {
               <span className="neon-text">Across the Globe</span>
             </h1>
             <p className="text-gray-400 mt-8 max-w-xl text-lg md:text-xl leading-relaxed">
-              The Global Story of Domestic Capital
+              Cybersecurity and network engineering for enterprises in India, the Middle East, Africa and the Americas.
             </p>
           </motion.div>
 
@@ -210,31 +185,28 @@ export default function AboutPage() {
             <div>
               <SectionHeading
                 tag="// WHO WE ARE"
-                title="The Foremost IT & Cybersecurity Solutions Provider"
+                title="An IT & Cybersecurity Solutions Provider Built on Engineering"
                 center={false}
               />
               <div className="space-y-6 text-gray-400 leading-relaxed">
                 <p>
-                  A1 Technology stands as the foremost IT, cybersecurity and
-                  advanced technical and networking solutions provider in the
-                  region. Since our inception in 2020, we have been dedicated to
+                  A1 Technology is an IT, cybersecurity and networking solutions
+                  provider with offices in {STATS.countries} countries. Since our
+                  founding in {FOUNDING_YEAR}, we have been dedicated to
                   empowering companies with tailor-made information security
                   solutions and services that meet the evolving challenges of the
                   digital landscape.
                 </p>
                 <p>
-                  With a commitment to cutting-edge technology, we offer
-                  comprehensive insights and world-class solutions, providing our
-                  clients with an unparalleled advantage over competitors in their
-                  respective industries.
+                  We combine current security technology with practical advice,
+                  helping clients reduce risk, meet regulatory obligations and
+                  operate with confidence in their industries.
                 </p>
                 <p>
                   Our team of experts combines industry knowledge with innovative
                   approaches to deliver custom solutions that address the unique
-                  cybersecurity needs of each client. A1 Technology&apos;s track record
-                  exemplifies our unwavering commitment to excellence, positioning
-                  us as the go-to partner for organisations seeking a secure and
-                  competitive edge in today&apos;s dynamic business environment.
+                  cybersecurity needs of each client, and we measure ourselves by
+                  the outcomes those clients see.
                 </p>
               </div>
             </div>
@@ -250,7 +222,7 @@ export default function AboutPage() {
               <div className="relative rounded-2xl overflow-hidden border border-[rgba(161,0,255,0.12)]">
                 <Image
                   src="/images/content/hero-team.jpg"
-                  alt="A1 Technology team"
+                  alt="Security professionals collaborating in an operations workspace"
                   width={720}
                   height={480}
                   className="w-full h-auto object-cover"
@@ -262,15 +234,15 @@ export default function AboutPage() {
                 <div className="absolute bottom-0 left-0 right-0 p-6">
                   <div className="grid grid-cols-3 gap-4">
                     {[
-                      { value: "5+", label: "Years" },
-                      { value: "50+", label: "Clients" },
-                      { value: "5", label: "Countries" },
+                      { value: STATS.years, label: "Years" },
+                      { value: STATS.clients, label: "Clients" },
+                      { value: STATS.countries, label: "Countries" },
                     ].map((s) => (
                       <div key={s.label} className="text-center">
                         <div className="text-xl md:text-2xl font-bold neon-text font-mono">
                           {s.value}
                         </div>
-                        <div className="text-gray-400 text-[10px] uppercase tracking-widest mt-1">
+                        <div className="text-gray-400 text-xs uppercase tracking-widest mt-1">
                           {s.label}
                         </div>
                       </div>
@@ -294,7 +266,7 @@ export default function AboutPage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(161,0,255,0.06),transparent_70%)]" />
 
         <div className="relative max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
             {stats.map((stat, i) => (
               <motion.div
                 key={stat.label}
@@ -307,7 +279,7 @@ export default function AboutPage() {
                 <div className="text-3xl md:text-4xl font-bold neon-text font-mono mb-2">
                   <AnimatedCounter value={stat.value} suffix={stat.suffix} />
                 </div>
-                <div className="text-gray-500 text-xs uppercase tracking-[0.15em] group-hover:text-gray-300 transition-colors duration-300">
+                <div className="text-gray-400 text-xs uppercase tracking-[0.15em] group-hover:text-gray-300 transition-colors duration-300">
                   {stat.label}
                 </div>
                 {/* Underline accent */}
@@ -326,7 +298,7 @@ export default function AboutPage() {
           <SectionHeading
             tag="// A PARTNER YOU CAN RELY ON"
             title="A Security and Network Partner You Can Rely On"
-            description="We have over a decade of experience in security and networking for enterprises, data centers and telecommunication companies. This sets us apart from pure players in the enterprise security industry."
+            description="Our engineers bring deep, hands-on experience in security and networking for enterprises, data centres and telecommunication companies. That networking depth sets us apart from pure-play security vendors."
           />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {differentiators.map((item, i) => (
@@ -334,7 +306,7 @@ export default function AboutPage() {
                 <div className="flex items-start gap-5">
                   {/* Number badge */}
                   <div className="flex-shrink-0 w-10 h-10 rounded-lg border border-[rgba(161,0,255,0.2)] bg-[rgba(161,0,255,0.06)] flex items-center justify-center">
-                    <span className="text-[#A100FF] font-mono text-sm font-bold">
+                    <span className="text-[#B84DFF] font-mono text-sm font-bold">
                       0{i + 1}
                     </span>
                   </div>
@@ -383,7 +355,7 @@ export default function AboutPage() {
               {/* Top accent line */}
               <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#A100FF] to-transparent" />
 
-              <span className="text-[#A100FF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
+              <span className="text-[#B84DFF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
                 Our Mission
               </span>
               <h3 className="text-2xl md:text-3xl font-bold text-white mt-4 mb-6">
@@ -396,10 +368,9 @@ export default function AboutPage() {
                   full potential of emerging and cutting-edge technologies.
                 </p>
                 <p>
-                  By remaining at the forefront of industry advancements, we deliver
-                  world-class expertise, strategic insight, and forward-looking
-                  solutions that help our clients achieve sustainable competitive
-                  advantage.
+                  By keeping pace with industry developments, we bring practical
+                  expertise, strategic insight and forward-looking solutions that
+                  help our clients build lasting resilience.
                 </p>
                 <p>
                   Through a culture of continuous learning and adaptability, we
@@ -421,22 +392,22 @@ export default function AboutPage() {
             >
               <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#A100FF] to-transparent" />
 
-              <span className="text-[#A100FF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
+              <span className="text-[#B84DFF] text-xs uppercase tracking-[0.2em] font-mono font-semibold">
                 Our Vision
               </span>
               <h3 className="text-2xl md:text-3xl font-bold text-white mt-4 mb-6">
-                Global Leader in Cybersecurity
+                A Trusted Name in Cybersecurity
               </h3>
               <div className="space-y-4 text-gray-400 text-sm leading-relaxed">
                 <p>
-                  At A1 Technology, our vision is to be a global leader in
-                  cybersecurity and advanced technology solutions — setting the
-                  benchmark for excellence, trust, and innovation across the industry.
+                  At A1 Technology, our vision is to be a trusted, recognised name
+                  in cybersecurity and advanced technology solutions — known for
+                  quality, integrity and innovation.
                 </p>
                 <p>
                   We aspire to build a strong international presence across India,
-                  the Middle East, Africa, and the Americas, becoming the most
-                  trusted global solutions provider in cybersecurity.
+                  the Middle East, Africa and the Americas, growing alongside the
+                  clients we serve.
                 </p>
                 <p>
                   Leveraging deep expertise in security technologies and an
@@ -458,7 +429,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto px-6">
           <SectionHeading
             tag="// GLOBAL PRESENCE"
-            title="Operational Across 5 Countries"
+            title={`Operational Across ${STATS.countries} Countries`}
             description="From our headquarters in India to strategic offices across the Middle East, Africa, and the Americas."
           />
 
@@ -548,13 +519,13 @@ export default function AboutPage() {
                   {/* Tooltip */}
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover/dot:opacity-100 transition-opacity duration-300 pointer-events-none z-20">
                     <div className="glass-panel px-4 py-3 text-center whitespace-nowrap">
-                      <div className="text-[#A100FF] font-mono text-[10px] tracking-widest mb-1">
+                      <div className="text-[#B84DFF] font-mono text-xs tracking-widest mb-1">
                         [{office.region}]
                       </div>
                       <div className="text-white text-sm font-semibold">
                         {office.city}, {office.country}
                       </div>
-                      <div className="text-gray-500 text-[10px] uppercase tracking-wider mt-0.5">
+                      <div className="text-gray-400 text-xs uppercase tracking-wider mt-0.5">
                         {office.role}
                       </div>
                     </div>
@@ -574,15 +545,21 @@ export default function AboutPage() {
                   transition={{ delay: i * 0.1 }}
                   className="glass-panel p-4 text-center hover:border-[rgba(161,0,255,0.25)] transition-colors duration-300"
                 >
-                  <div className="text-[#A100FF] font-mono text-xs tracking-[0.2em] mb-2">
+                  <div className="text-[#B84DFF] font-mono text-xs tracking-[0.2em] mb-2">
                     [{office.region}]
                   </div>
                   <div className="text-white text-sm font-semibold">
                     {office.city}
                   </div>
-                  <div className="text-gray-500 text-[10px] uppercase tracking-wider mt-1">
+                  <div className="text-gray-400 text-xs uppercase tracking-wider mt-1">
                     {office.country}
                   </div>
+                  <a
+                    href={`mailto:${PRIMARY_EMAIL}`}
+                    className="text-gray-400 text-xs mt-2 block break-all hover:text-[#B84DFF] transition-colors"
+                  >
+                    {PRIMARY_EMAIL}
+                  </a>
                 </motion.div>
               ))}
             </div>
@@ -602,8 +579,8 @@ export default function AboutPage() {
             className="glass-panel p-10 md:p-14 holo-shimmer relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#A100FF] to-transparent" />
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.2em] font-mono">
-              // Our Promise
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.2em] font-mono">
+              {"// Our Promise"}
             </span>
             <h3 className="text-2xl md:text-3xl font-bold text-white mt-4 mb-6">
               Building Enduring Partnerships
@@ -635,17 +612,17 @@ export default function AboutPage() {
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
-            <span className="text-[#A100FF] text-xs uppercase tracking-[0.3em] font-mono">
-              // Let&apos;s Connect
+            <span className="text-[#B84DFF] text-xs uppercase tracking-[0.3em] font-mono">
+              {"// Let's Connect"}
             </span>
             <h2 className="text-4xl md:text-6xl font-bold text-white mt-6 leading-tight">
-              Ready to partner
+              Ready to talk
               <br />
-              <span className="neon-text">with the best?</span>
+              <span className="neon-text">about your security?</span>
             </h2>
             <p className="text-gray-400 mt-6 text-lg max-w-xl mx-auto leading-relaxed">
-              Join a growing list of global organisations that trust A1 Technology
-              to secure and transform their digital infrastructure.
+              Tell us about your environment and our engineers will recommend
+              practical next steps to secure and modernise it.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mt-10">
               <a
